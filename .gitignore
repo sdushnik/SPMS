@@ -1,1 +1,6 @@
 uploads/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+test_results.txt
