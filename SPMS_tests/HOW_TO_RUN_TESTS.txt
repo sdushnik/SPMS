@@ -1,0 +1,5 @@
+Copy the "tests" folder into the root of your SPMS_8 project (next to app.py).
+  python3 -m pip install pytest
+  python3 -m pytest tests -q          (expected: 224 passed)
+The tests use an in-memory SQLite adapter (tests/pg_shim.py) so no PostgreSQL is needed.
+It is for tests only; the app itself still runs on PostgreSQL.
