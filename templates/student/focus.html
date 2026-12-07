@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct %}
+{% block title %}Study focus | SPMS{% endblock %}
+
+{# One line of the checklist: icon, short headline, one plain sentence #}
+{% macro check(state, headline) -%}
+<div class="chk chk-{{ state }}">
+  <span class="chk-icon" aria-hidden="true">{{ {'ok': '✓', 'medium': '!', 'high': '✕', 'none': '?'}[state] }}</span>
+  <div class="chk-text">
+    <h4>{{ headline }} <span class="chk-word">{{ {'ok': 'Good', 'medium': 'Be careful', 'high': 'Problem', 'none': 'No data yet'}[state] }}</span></h4>
+    <p>{{ caller() }}</p>
+  </div>
+</div>
+{%- endmacro %}
+
+{# Row of dots, one per class of the semester #}
+{% macro class_dots(att) -%}
+<span class="dots" role="img" aria-label="{{ att.present }} attended, {{ att.absent }} missed, {{ att.remaining }} not held yet">
+  {% for i in range(att.present) %}<i class="dot-ok"></i>{% endfor %}{% for i in range(att.absent) %}<i class="dot-miss"></i>{% endfor %}{% for i in range(att.remaining) %}<i class="dot-left"></i>{% endfor %}
+</span>
+<span class="dots-key"><i class="dot-ok"></i> attended <i class="dot-miss"></i> missed <i class="dot-left"></i> not held yet</span>
+{%- endmacro %}
+
+{% block content %}
+<header class="page-head">
+  <h1>Study focus</h1>
+  <p class="muted">Which courses need more of your time? We look at three things: your grade, the classes you missed, and whether your results are going up or down.</p>
+</header>
+
+{% if course_count == 0 %}
+<div class="alert">Course performance data is unavailable, so courses cannot be prioritised yet.</div>
+{% else %}
+
+{% if attention %}
+<section class="notice">
+  <div>
+    <h2>{{ attention|length }} of {{ course_count }} course{{ 's' if course_count > 1 }} need{{ '' if attention|length > 1 else 's' }} your attention</h2>
+    <p>Start with number 1: {{ attention[0].course_name }}. The list goes from most urgent to least urgent.</p>
+  </div>
+</section>
+{% else %}
+<section class="notice notice-ok">
+  <div>
+    <h2>No course needs extra attention right now</h2>
+    <p>Your grades are good, you are not missing too many classes, and your results are not going down. Keep it up.</p>
+  </div>
+</section>
+{% endif %}
+
+{% if attention %}
+<h2 class="section-title">Do these first</h2>
+<ol class="ladder">
+{% for c in attention %}
+  {% set g = (c.risk.factors|selectattr('key', 'equalto', 'grade')|first) %}
+  {% set a = (c.risk.factors|selectattr('key', 'equalto', 'attendance')|first) %}
+  {% set t = (c.risk.factors|selectattr('key', 'equalto', 'trend')|first) %}
+  <li class="step step-{{ c.risk.level }}">
+    <span class="step-num" aria-label="Priority {{ loop.index }}">{{ loop.index }}</span>
+    <div class="step-body">
+      <div class="step-head">
+        <div>
+          <h3>{{ c.course_name }}</h3>
+          <p class="muted small">{{ c.course_code }} &middot; {{ c.instructor or 'Instructor not assigned' }}</p>
+        </div>
+        {{ badge(c.risk.level, {'high': 'Needs attention now', 'medium': 'Needs some attention'}[c.risk.level]) }}
+      </div>
+
+      {% call check(g.state, 'Your grade') %}
+        {% if c.grade is none %}No grade has been posted yet.
+        {% elif c.grade >= config.GRADE_ON_TRACK %}Your grade is <strong>{{ pct(c.grade) }}</strong> out of 100%. You need {{ config.GRADE_ON_TRACK }}%, so you are above it.
+        {% else %}Your grade is <strong>{{ pct(c.grade) }}</strong> out of 100%. You need at least {{ config.GRADE_ON_TRACK }}%, so you are <strong>{{ (config.GRADE_ON_TRACK - c.grade)|round|int }} points short</strong>.{% endif %}
+        {% if c.grade is not none %}
+        <span class="scale" role="img" aria-label="Grade {{ pct(c.grade) }} of 100%, needed {{ config.GRADE_ON_TRACK }}%">
+          <span class="scale-fill scale-{{ g.state }}" style="width: {{ c.grade }}%"></span>
+          <span class="scale-need" style="left: {{ config.GRADE_ON_TRACK }}%"><em>need {{ config.GRADE_ON_TRACK }}%</em></span>
+        </span>
+        <span class="scale-ends"><span>0%</span><span>100%</span></span>
+        {% endif %}
+      {% endcall %}
+
+      {% call check(a.state, 'Classes you missed') %}
+        {% if not c.att.held %}No attendance has been recorded yet.
+        {% else %}
+          You missed <strong>{{ c.att.absent }} of {{ c.att.total }}</strong> classes this semester. The most you can miss is <strong>{{ c.att.allowed }}</strong>.
+          {% if c.att.status == 'exceeded' %}You are over the limit, so you may have to retake this course.
+          {% elif c.att.can_miss == 0 %}You are at the limit. Missing one more class means a retake.
+          {% else %}You can still miss {{ c.att.can_miss }} more class{{ 'es' if c.att.can_miss != 1 }}.{% endif %}
+          {{ class_dots(c.att) }}
+        {% endif %}
+      {% endcall %}
+
+      {% call check(t.state, 'Are your results going up or down?') %}
+        {% if c.trend.status == 'none' %}Not enough results yet to tell. We need at least {{ config.TREND_MIN_RESULTS }}.
+        {% elif c.trend.status == 'down' %}Going down. Your first results averaged {{ pct(c.trend.early) }}, your latest average {{ pct(c.trend.recent) }}.
+        {% elif c.trend.status == 'up' %}Going up. Your first results averaged {{ pct(c.trend.early) }}, your latest average {{ pct(c.trend.recent) }}.
+        {% else %}About the same. Your first results averaged {{ pct(c.trend.early) }}, your latest average {{ pct(c.trend.recent) }}.{% endif %}
+      {% endcall %}
+
+      <div class="todo">
+        <p class="todo-title">What to do</p>
+        <ul>
+          {% if g.points %}<li>Spend more time on this course and aim to bring your grade up to {{ config.GRADE_ON_TRACK }}%.</li>{% endif %}
+          {% if a.points %}
+            {% if c.att.status == 'exceeded' %}<li>Talk to your instructor or advisor about the missed classes and what happens next.</li>
+            {% elif c.att.can_miss == 0 %}<li>Do not miss any more classes in this course.</li>
+            {% else %}<li>Try to go to every class from now on.</li>{% endif %}
+          {% endif %}
+          {% if t.points %}<li>Look at which tests went badly and ask your instructor for help on those topics.</li>{% endif %}
+        </ul>
+        <a class="link" href="{{ url_for('student.attendance_detail', course_id=c.course_id) }}">See which classes you missed</a>
+      </div>
+    </div>
+  </li>
+{% endfor %}
+</ol>
+{% endif %}
+
+{% if doing_well %}
+<h2 class="section-title">Going well</h2>
+<div class="panel well-panel">
+  {% for c in doing_well %}
+  <div class="well-row">
+    <span class="well-check" aria-hidden="true">&#10003;</span>
+    <span class="well-name"><strong>{{ c.course_name }}</strong> <span class="muted small">{{ c.course_code }}</span></span>
+    <span class="well-text">
+      Grade <strong>{{ pct(c.grade) }}</strong>
+      &middot; {% if c.att.held %}missed <strong>{{ c.att.absent }}</strong> of {{ c.att.total }} classes{% else %}no attendance yet{% endif %}
+      &middot; {% if c.trend.status == 'up' %}results going up{% elif c.trend.status == 'down' %}results slightly down{% elif c.trend.status == 'flat' %}results steady{% else %}too early to see a trend{% endif %}
+    </span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if unknown %}
+<h2 class="section-title">Not enough data yet</h2>
+<div class="panel">
+  {% for c in unknown %}
+  <div class="row"><span><strong>{{ c.course_name }}</strong> <span class="muted small">{{ c.course_code }}</span></span>
+    <span class="muted">No grade posted yet, so we cannot say how this course is going</span></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

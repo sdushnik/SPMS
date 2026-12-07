@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge %}
+{% block title %}{{ course.course_name }} topics | SPMS{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('student.courses') }}">Back to my courses</a>
+<header class="page-head">
+  <h1>{{ course.course_name }}: weekly topics</h1>
+  <p class="muted">{{ course.course_code }} &middot; {{ course.instructor or 'Instructor not assigned' }}</p>
+</header>
+
+{% if missed %}
+<section class="notice notice-bad">
+  <div><h2>You missed {{ missed }} week{{ 's' if missed != 1 }}</h2><p>These weeks are marked below. Study their topics and materials to catch up.</p></div>
+</section>
+{% endif %}
+
+<section class="howto">
+  <h2>What the labels mean</h2>
+  <ul>
+    <li><strong>Attended</strong>: a class was held this week and you were there.</li>
+    <li><strong>You missed this</strong>: you were marked absent. Study the materials below.</li>
+    <li><strong>No class recorded</strong>: the week has passed but your instructor has not recorded a class for it yet.</li>
+    <li><strong>Upcoming</strong>: the week has not started yet.</li>
+  </ul>
+</section>
+
+<div class="alert-list">
+{% for w in plan %}
+  <article class="alert-item {{ 'sev-critical' if w.missed }}">
+    <div>
+      <h3>Week {{ w.week }}: {{ w.topic.title if w.topic else 'Topic not published yet' }}</h3>
+      <p class="muted small">{{ w.start.strftime('%d %b') }} &ndash; {{ w.end.strftime('%d %b %Y') }}</p>
+      {% if w.topic and w.topic.description %}<p class="message-body">{{ w.topic.description }}</p>{% endif %}
+      {% if w.materials %}
+      <p><strong>Materials:</strong></p>
+      <ul>
+        {% for m in w.materials %}<li>{% if m.url %}<a class="link" href="{{ m.url }}" target="_blank" rel="noopener noreferrer">{{ m.title }}</a>{% else %}<a class="link" href="{{ url_for('student.material_download', material_id=m.id) }}">{{ m.title }}</a> <span class="muted small">({{ m.original_name }})</span>{% endif %}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    <div class="alert-side">
+      {% if w.status == 'missed' %}{{ badge('exceeded', 'You missed this') }}{% elif w.status == 'attended' %}{{ badge('ok', 'Attended') }}{% elif w.status == 'upcoming' %}{{ badge('ontrack', 'Upcoming') }}{% else %}{{ badge('none', 'No class recorded') }}{% endif %}
+    </div>
+  </article>
+{% endfor %}
+</div>
+{% endblock %}

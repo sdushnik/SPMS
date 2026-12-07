@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Login | SDU Student Performance{% endblock %}
+{% block content %}
+<div class="sdu-login-page">
+  <div class="sdu-motto">KNOWLEDGE <span>•</span> PEOPLE <span>•</span> OPPORTUNITIES</div>
+
+  <section class="sdu-glass-card" aria-label="Login">
+    <div class="sdu-brand">
+      <div class="sdu-mark" aria-hidden="true">◆</div>
+      <div class="sdu-wordmark">SDU</div>
+      <div class="sdu-university">UNIVERSITY</div>
+    </div>
+
+    <h1>Welcome Back</h1>
+    <p class="sdu-subtitle">Log in to your account</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="sdu-alert">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="post" class="sdu-login-form">
+      <label class="sdu-input-wrap">
+        <span class="sdu-input-icon">✉</span>
+        <input id="login-email" name="email" type="email" placeholder="Email" autocomplete="email" required>
+      </label>
+
+      <label class="sdu-input-wrap">
+        <span class="sdu-input-icon">⌑</span>
+        <input id="login-password" name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+      </label>
+
+      <button type="submit">Log In <span>→</span></button>
+    </form>
+
+    {% if config.DEMO_LOGINS %}
+    <div class="sdu-divider"><span></span><small>DEMO ACCOUNTS</small><span></span></div>
+    <div class="sdu-demo">
+      {% for label, email in config.DEMO_LOGINS %}
+      <button type="button" data-demo-email="{{ email }}" data-demo-password="{{ config.DEMO_PASSWORD }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="sdu-divider"><span></span><small>SDU</small><span></span></div>
+    <p class="sdu-help">Smart Student Performance Monitoring System</p>
+  </section>
+</div>
+<script>
+  const emailInput = document.getElementById("login-email");
+  const passwordInput = document.getElementById("login-password");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let typingSequence = 0;
+
+  async function typeCredentials(input, value, sequence) {
+    if (sequence !== typingSequence) return;
+    input.value = "";
+    for (const character of value) {
+      if (sequence !== typingSequence) return;
+      input.value += character;
+      if (!reducedMotion) {
+        await new Promise((resolve) => window.setTimeout(resolve, 30));
+      }
+    }
+  }
+
+  document.querySelectorAll(".sdu-demo [data-demo-email]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const sequence = ++typingSequence;
+      await typeCredentials(emailInput, button.dataset.demoEmail, sequence);
+      await typeCredentials(passwordInput, button.dataset.demoPassword, sequence);
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct, pts %}
+{% block title %}{{ data.student.name }} - course comparison | SPMS{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('advisor.student_overview', student_id=data.student.id) }}">Back to {{ data.student.name }}</a>
+<header class="page-head">
+  <h1>Performance across courses</h1>
+  <p class="muted">{{ data.student.name }} &middot; {{ data.student.email }}</p>
+</header>
+
+{% if not data.ranked %}
+<div class="alert">This student is not enrolled in any course, so there is nothing to compare.</div>
+{% else %}
+
+{% if not data.comparable %}
+<div class="alert">A comparison needs grades in at least two courses. {{ data.graded_count }} course{{ ' has' if data.graded_count == 1 else 's have' }} a posted grade so far.</div>
+{% else %}
+<section class="stats stats-4">
+  <article><span>Average grade</span><strong>{{ pct(data.avg_grade, 1) }}</strong><small>Across {{ data.graded_count }} graded courses</small></article>
+  <article><span>Strongest course</span><strong>{{ pct(data.strongest.grade) }}</strong><small>{{ data.strongest.course_name }}</small></article>
+  <article><span>Weakest course</span><strong>{{ pct(data.weakest.grade) }}</strong><small>{{ data.weakest.course_name }}</small></article>
+  <article><span>Gap</span><strong>{{ '%.0f'|format(data.gap) }} pts</strong><small>Strongest minus weakest</small></article>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Grade by course</h2><p class="muted">Best result first. The dark tick marks the class average in that course.</p></div>
+  </div>
+  {% for c in data.ranked %}
+  <div class="cmp-row">
+    <div class="cmp-label"><strong>{{ c.course_name }}</strong><span class="muted small">{{ c.course_code }}</span></div>
+    <div class="cmp-track" role="img" aria-label="{{ c.course_name }}: {{ pct(c.grade) }}{% if c.class_avg is not none %}, class average {{ pct(c.class_avg) }}{% endif %}">
+      {% if c.grade is not none %}<i class="cmp-fill cmp-{{ c.band[0] }}" style="width: {{ c.grade }}%"></i>{% endif %}
+      {% if c.class_avg is not none %}<b class="cmp-avg" style="left: {{ c.class_avg }}%" title="Class average {{ pct(c.class_avg) }}"></b>{% endif %}
+    </div>
+    <div class="cmp-val">{{ pct(c.grade) if c.grade is not none else 'Not posted' }}</div>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Course details</h2><p class="muted">Grade, class comparison, trend and attendance side by side</p></div>
+  </div>
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>Course</th><th>Grade</th><th>Class average</th><th>Vs class</th><th>Trend</th><th>Attendance</th><th>Risk</th></tr></thead>
+    <tbody>
+    {% for c in data.ranked %}
+      <tr>
+        <td><strong>{{ c.course_name }}</strong><br><span class="muted small">{{ c.course_code }}</span></td>
+        <td class="num">{{ pct(c.grade) }}</td>
+        <td class="num">{{ pct(c.class_avg) }}</td>
+        <td class="num">{{ pts(c.vs_class) }}</td>
+        <td>{{ badge(c.trend.status, c.trend.label) }}{% if c.trend.change is not none %} <span class="muted small">{{ pts(c.trend.change) }}</span>{% endif %}</td>
+        <td>{% if c.att.held %}{{ pct(c.att.attendance_pct) }} {{ badge(c.att.status, c.att.label) }}{% else %}<span class="muted">N/A</span>{% endif %}</td>
+        <td>{{ badge(c.risk.level, c.risk.label) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<div class="two-col">
+  <section class="panel">
+    <h2>Stronger areas</h2>
+    {% for c in data.stronger %}
+      <div class="row"><span><strong>{{ c.course_name }}</strong></span><strong>{{ pct(c.grade) }}</strong></div>
+    {% else %}
+      <p class="muted">No course is free of warning signs right now.</p>
+    {% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Areas requiring attention</h2>
+    {% for c in data.attention %}
+      <div class="row row-top">
+        <span><strong>{{ c.course_name }}</strong>
+          <ul class="reasons">{% for r in c.risk.reasons %}<li>{{ r }}</li>{% endfor %}</ul></span>
+        {{ badge(c.risk.level, c.risk.label) }}
+      </div>
+    {% else %}
+      <p class="muted">No course currently requires attention.</p>
+    {% endfor %}
+  </section>
+</div>
+{% if data.unknown %}
+<p class="muted small">Not enough data to assess: {% for c in data.unknown %}{{ c.course_name }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+{% endif %}
+
+{% endif %}
+{% endblock %}

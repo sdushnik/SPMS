@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct, pts %}
+{% block title %}My risk | SPMS{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>My academic risk</h1>
+  <p class="muted">Your risk level is worked out from your grades, attendance and performance trend in every course.</p>
+</header>
+
+{% if summary.level == 'none' %}
+<section class="risk-banner risk-none">
+  <div>
+    <h2>Risk cannot currently be calculated</h2>
+    <p>{% if summary.course_count == 0 %}You are not enrolled in any course yet.{% else %}None of your courses has a posted grade or a warning sign yet.{% endif %}
+       The level appears here as soon as that data is recorded.</p>
+  </div>
+</section>
+{% else %}
+<section class="risk-banner risk-{{ summary.level }}">
+  <div>
+    <p class="risk-eyebrow">Overall academic risk</p>
+    <h2>{{ summary.label }}</h2>
+    <p>
+      {% if summary.level == 'high' %}
+        {{ summary.counts.high }} course{{ 's are' if summary.counts.high > 1 else ' is' }} at high risk. Talk to your instructors or your advisor this week and plan how to recover.
+      {% elif summary.level == 'medium' %}
+        {{ summary.counts.medium }} course{{ 's show' if summary.counts.medium > 1 else ' shows' }} early warning signs. Acting now keeps them from getting worse.
+      {% else %}
+        Your grades, attendance and trends do not show any warning signs. Keep up your current routine.
+      {% endif %}
+    </p>
+  </div>
+</section>
+
+<section class="stats stats-4">
+  <article><span>High risk</span><strong class="status-exceeded">{{ summary.counts.high }}</strong><small>courses</small></article>
+  <article><span>Medium risk</span><strong class="status-warning">{{ summary.counts.medium }}</strong><small>courses</small></article>
+  <article><span>Low risk</span><strong class="status-ok">{{ summary.counts.low }}</strong><small>courses</small></article>
+  <article><span>Not calculated</span><strong class="status-none">{{ summary.counts.none }}</strong><small>courses without data</small></article>
+</section>
+{% endif %}
+
+{% if courses %}
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Risk by course</h2><p class="muted">Highest risk first, with the reasons behind each level</p></div>
+  </div>
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>Course</th><th>Grade</th><th>Attendance</th><th>Trend</th><th>Risk</th><th>Why</th></tr></thead>
+    <tbody>
+    {% for c in courses %}
+      <tr>
+        <td><strong>{{ c.course_name }}</strong><br><span class="muted small">{{ c.course_code }}</span></td>
+        <td class="num">{{ pct(c.grade) }}</td>
+        <td>{% if c.att.held %}{{ pct(c.att.attendance_pct) }} {{ badge(c.att.status, c.att.label) }}{% else %}<span class="muted">N/A</span>{% endif %}</td>
+        <td>{{ badge(c.trend.status, c.trend.label) }}</td>
+        <td>{{ badge(c.risk.level, c.risk.label) }}</td>
+        <td>
+          {% if c.risk.reasons %}<ul class="reasons">{% for r in c.risk.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+          {% elif c.risk.level == 'none' %}<span class="muted small">No grade posted yet</span>
+          {% else %}<span class="muted small">No warning signs</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>How risk is calculated</h2>
+  <p class="muted small">Each warning sign adds points to a course. Your overall level is the highest level among your courses.</p>
+  <ul class="reasons">
+    <li>Grade below {{ config.GRADE_CRITICAL }}%: {{ config.RISK_POINTS.grade_critical }} points; {{ config.GRADE_CRITICAL }}% to {{ config.GRADE_SUPPORT - 1 }}%: {{ config.RISK_POINTS.grade_medium }} points; from {{ config.GRADE_SUPPORT }}% to {{ config.GRADE_ON_TRACK - 1 }}%: {{ config.RISK_POINTS.grade_support }} points</li>
+    <li>Absences over {{ config.ABSENCE_LIMIT_PCT }}%: {{ config.RISK_POINTS.absence_exceeded }} points; {{ config.ABSENCE_WARNING_PCT }}% up to the limit: {{ config.RISK_POINTS.absence_warning }} points{% if config.RISK_POINTS.absence_some %}; some absences below {{ config.ABSENCE_WARNING_PCT }}%: {{ config.RISK_POINTS.absence_some }} point{% else %}; a few absences below {{ config.ABSENCE_WARNING_PCT }}%: no points{% endif %}</li>
+    <li>Results declining by {{ config.TREND_RISK_DROP }} points or more: {{ config.RISK_POINTS.trend_declining }} point</li>
+    <li>{{ config.RISK_MEDIUM_AT }} or more points = Medium risk; {{ config.RISK_HIGH_AT }} or more = High risk; none = Low risk</li>
+  </ul>
+</section>
+{% endblock %}

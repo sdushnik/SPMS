@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct, pts %}
+{% block title %}{{ course.course_name }} at-risk students | SPMS{% endblock %}
+{% block content %}
+{% set active = 'at_risk' %}{% include 'instructor/_course_header.html' %}
+
+<section class="stats stats-4">
+  <article><span>Students</span><strong>{{ result.total }}</strong><small>Enrolled</small></article>
+  <article><span>At risk</span><strong>{{ result.rows|length }}</strong><small>Medium or high risk</small></article>
+  <article><span>High risk</span><strong>{{ result.high }}</strong><small>{{ config.RISK_HIGH_AT }}+ risk points</small></article>
+  <article><span>Medium risk</span><strong>{{ result.medium }}</strong><small>{{ config.RISK_MEDIUM_AT }}-{{ config.RISK_HIGH_AT - 1 }} risk points</small></article>
+</section>
+
+{% if result.rows %}
+<section class="notice">
+  <div>
+    <h2>{{ result.rows|length }} of {{ result.total }} student{{ 's' if result.total != 1 }} at risk in this course</h2>
+    <p>Listed from highest risk to lowest. Open a student to see their results over time.</p>
+  </div>
+</section>
+{% else %}
+<section class="notice notice-ok">
+  <div>
+    <h2>No students are currently at risk in this course</h2>
+    <p>Every student with data has a passing grade, healthy attendance and no declining results.</p>
+  </div>
+</section>
+{% endif %}
+
+{% if result.rows %}
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>At-risk students</h2><p class="muted">{{ students|length }} shown</p></div>
+    <div class="filters">
+      <span class="muted small">Show</span>
+      <a href="{{ url_for('instructor.course_at_risk', course_id=course.id) }}" class="{{ 'active' if view == 'all' }}">All at risk ({{ result.rows|length }})</a>
+      <a href="{{ url_for('instructor.course_at_risk', course_id=course.id, view='high') }}" class="{{ 'active' if view == 'high' }}">High risk ({{ result.high }})</a>
+    </div>
+  </div>
+  <div class="scroll">
+  <table class="table">
+    <thead>
+      <tr><th>Student</th><th>Risk</th><th>Grade</th><th>Attendance</th><th>Trend</th><th>Why at risk</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for s in students %}
+      <tr>
+        <td><a class="student-link" href="{{ url_for('instructor.student_trend', course_id=course.id, student_id=s.student_id) }}"><strong>{{ s.name }}</strong></a><br><span class="muted small">{{ s.email }}</span></td>
+        <td>{{ badge(s.risk.level, s.risk.label) }}</td>
+        <td class="num">{{ pct(s.grade) }}</td>
+        <td>{% if s.att.held %}{{ pct(s.att.attendance_pct) }} {{ badge(s.att.status, s.att.label) }}{% else %}<span class="muted">N/A</span>{% endif %}</td>
+        <td>{{ badge(s.trend.status, s.trend.label) }}{% if s.trend.change is not none %} <span class="muted small">{{ pts(s.trend.change) }}</span>{% endif %}</td>
+        <td><ul class="reasons">{% for r in s.risk.reasons %}<li>{{ r }}</li>{% endfor %}</ul></td>
+        <td><a class="link" href="{{ url_for('instructor.course_messages', course_id=course.id, student_id=s.student_id, reason='support') }}">Message</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted pad">No students match this filter.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% if result.unrated %}
+<p class="muted small">{{ result.unrated }} student{{ 's' if result.unrated != 1 }} cannot be rated yet (no grade posted and no warning sign), so {{ 'they are' if result.unrated != 1 else 'this student is' }} not listed.</p>
+{% endif %}
+<p class="muted small">Risk combines the course grade, attendance status and performance trend. Low or improving performance can increase a student's risk level.</p>
+{% endblock %}

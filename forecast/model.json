@@ -1,0 +1,49 @@
+{
+  "type": "ridge_regression",
+  "trained_on": "simulated (n=8000, seed=42)",
+  "target": "average score on the work still to come",
+  "features": [
+    "grade",
+    "recent_avg",
+    "slope",
+    "spread",
+    "absence_pct",
+    "class_avg"
+  ],
+  "mean": [
+    67.739496,
+    67.711464,
+    -0.017275,
+    5.881214,
+    9.43,
+    67.869556
+  ],
+  "scale": [
+    14.169686,
+    14.554392,
+    3.456767,
+    3.132506,
+    9.935398,
+    7.216385
+  ],
+  "coef": [
+    9.178955,
+    3.201776,
+    1.666505,
+    0.13338,
+    -2.370373,
+    0.770965
+  ],
+  "intercept": 64.927892,
+  "sd_intercept": 7.878087,
+  "sd_per_spread": -0.005509,
+  "sd_min": 4.0,
+  "metrics": {
+    "test_records": 2000,
+    "mae": 7.73,
+    "baseline_mae_grade_so_far": 8.57,
+    "baseline_mae_latest_results": 8.34,
+    "interval80_coverage": 0.802,
+    "interval80_mean_width": 25.2
+  }
+}

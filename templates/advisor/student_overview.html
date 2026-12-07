@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct %}
+{% block title %}{{ student.name }} | SPMS{% endblock %}
+{% block content %}
+{% set o = student.overview %}
+<a class="back" href="{{ url_for('advisor.students') }}">All my students</a>
+<header class="page-head">
+  <h1>{{ student.name }}</h1>
+  <p class="muted">{{ student.email }}</p>
+  <p>{% if student.courses %}<a class="button button-ghost" href="{{ url_for('advisor.student_compare', student_id=student.id) }}">Compare courses</a>
+     <a class="button button-ghost" href="{{ url_for('advisor.student_risk', student_id=student.id) }}">Risk factors</a>{% endif %}
+     <a class="button button-ghost" href="{{ url_for('advisor.student_support', student_id=student.id) }}">Support history</a>
+     <a class="button" href="{{ url_for('advisor.student_report', student_id=student.id) }}">Performance report</a></p>
+</header>
+
+{% if student.courses %}
+<section class="risk-banner risk-{{ student.risk.level }}">
+  <div>
+    <p class="risk-eyebrow">Overall academic risk</p>
+    <h2>{{ student.risk.label }}</h2>
+    <p>{% if student.risk.level == 'none' %}Risk cannot currently be calculated: no grade or warning sign has been recorded yet.
+       {% else %}The highest risk among {{ student.risk.course_count }} course{{ 's' if student.risk.course_count != 1 }}: {{ student.risk.counts.high }} high, {{ student.risk.counts.medium }} medium, {{ student.risk.counts.low }} low.{% endif %}
+       <a class="link" href="{{ url_for('advisor.student_risk', student_id=student.id) }}">See the risk factors</a></p>
+  </div>
+</section>
+
+<section class="stats stats-4">
+  <article><span>Average grade</span><strong>{{ pct(o.avg_grade, 1) }}</strong><small>Across {{ o.course_count }} courses</small></article>
+  <article><span>Overall attendance</span><strong>{{ pct(o.attendance.attendance_pct, 1) }}</strong>
+    <small>{% if o.attendance.held %}{{ o.attendance.absent }} absences out of {{ o.attendance.total }} semester classes{% else %}No records{% endif %}</small></article>
+  <article><span>Need support</span><strong>{{ o.needs_support }}</strong><small>Courses with grade below {{ config.GRADE_ON_TRACK }}%</small></article>
+  <article><span>Attendance concern</span><strong>{{ o.attendance_flags }}</strong><small>Courses close to or over the limit</small></article>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Performance by course</h2><p class="muted">Current grade and attendance in every enrolled course</p></div>
+  </div>
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>Course</th><th>Instructor</th><th>Grade</th><th>Performance</th><th>Attendance</th></tr></thead>
+    <tbody>
+    {% for c in student.courses %}
+      <tr>
+        <td><strong>{{ c.course_name }}</strong><br><span class="muted small">{{ c.course_code }}</span></td>
+        <td>{{ c.instructor or 'Not assigned' }}</td>
+        <td class="num">{{ pct(c.grade) }}</td>
+        <td>{{ badge(c.band[0], c.band[1]) }}</td>
+        <td>{% if c.att.held %}{{ pct(c.att.attendance_pct) }} <span class="muted small">({{ c.att.absent }} of {{ c.att.total }} missed)</span> {{ badge(c.att.status, c.att.label) }}{% else %}<span class="muted">N/A</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% else %}
+<div class="alert">This student has no academic records yet.</div>
+{% endif %}
+{% endblock %}

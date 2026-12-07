@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct, absence_bar %}
+{% block title %}My attendance | SPMS{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>My attendance</h1>
+  <p class="muted">
+    A semester has {{ config.SEMESTER_CLASSES }} classes per course (100%). Missing more than {{ config.ABSENCE_LIMIT_PCT }}% of them
+    ({{ config.SEMESTER_CLASSES * config.ABSENCE_LIMIT_PCT // 100 + 1 }} or more absences) means you must retake the course.
+    The bar shows how much of that allowance you have used.
+  </p>
+</header>
+
+{% if courses %}
+<section class="stats stats-2">
+  <article>
+    <span>Overall attendance</span>
+    <strong>{{ pct(overall.attendance_pct, 1) }}</strong>
+    <small>{% if overall.held %}{{ overall.absent }} absences out of {{ overall.total }} semester classes{% else %}No records yet{% endif %}</small>
+  </article>
+  <article>
+    <span>Courses needing attention</span>
+    <strong>{{ courses|selectattr('att.status', 'in', ['warning','exceeded'])|list|length }}</strong>
+    <small>Close to or over the {{ config.ABSENCE_LIMIT_PCT }}% absence limit</small>
+  </article>
+</section>
+
+<div class="card-grid">
+{% for c in courses %}
+  <article class="card">
+    <div class="card-top">
+      <div>
+        <p class="code">{{ c.course_code }}</p>
+        <h2>{{ c.course_name }}</h2>
+      </div>
+      {% if c.att.held %}{{ badge(c.att.status, c.att.label) }}{% else %}{{ badge('none', 'No records') }}{% endif %}
+    </div>
+
+    {% if c.att.held %}
+      <div class="big">{{ pct(c.att.attendance_pct) }}</div>
+      <p class="muted small">{{ c.att.absent }} missed &middot; {{ c.att.held }} of {{ c.att.total }} classes held so far</p>
+      {{ absence_bar(c.att) }}
+      <p class="small hint hint-{{ c.att.status }}">
+        {% if c.att.status == 'exceeded' %}
+          You have missed {{ c.att.absent }} of {{ c.att.total }} semester classes ({{ pct(c.att.absence_pct) }}), over the {{ config.ABSENCE_LIMIT_PCT }}% limit. You must retake this course. Talk to your instructor or advisor now.
+        {% elif c.att.status == 'warning' %}
+          You have missed {{ c.att.absent }} of {{ c.att.total }} semester classes ({{ pct(c.att.absence_pct) }}).
+          {% if c.att.can_miss %}You can miss {{ c.att.can_miss }} more class{{ 'es' if c.att.can_miss != 1 }}; the next one after that means a retake.{% else %}You cannot miss any more classes: one more absence means a retake.{% endif %}
+        {% else %}
+          You have missed {{ c.att.absent }} of {{ c.att.total }} semester classes ({{ pct(c.att.absence_pct) }}), well within the limit. You can still miss {{ c.att.can_miss }}.
+        {% endif %}
+        {% if c.grade is not none %}Your grade here is {{ pct(c.grade) }}.{% endif %}
+      </p>
+    {% else %}
+      <div class="big">N/A</div>
+      <p class="muted small">Attendance has not been recorded for this course yet.</p>
+    {% endif %}
+    <a class="link" href="{{ url_for('student.attendance_detail', course_id=c.course_id) }}">See class-by-class attendance</a>
+  </article>
+{% endfor %}
+</div>
+{% else %}
+<div class="alert">Attendance records are unavailable.</div>
+{% endif %}
+{% endblock %}

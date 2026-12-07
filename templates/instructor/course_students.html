@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct, pts %}
+{% block title %}{{ course.course_name }} students | SPMS{% endblock %}
+{% block content %}
+{% set active = 'students' %}{% include 'instructor/_course_header.html' %}
+
+<section class="stats stats-4">
+  <article><span>Students</span><strong>{{ summary.count }}</strong><small>Enrolled</small></article>
+  <article><span>Average grade</span><strong>{{ pct(summary.avg_grade, 1) }}</strong><small>Highest {{ pct(summary.highest) }}, lowest {{ pct(summary.lowest) }}</small></article>
+  <article><span>Need support</span><strong>{{ summary.needs_support }}</strong><small>Grade below {{ config.GRADE_ON_TRACK }}%</small></article>
+  <article><span>Average attendance</span><strong>{{ pct(summary.avg_attendance.attendance_pct, 1) }}</strong><small>{{ summary.exceeded }} over the absence limit</small></article>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Students in this course</h2><p class="muted">{{ students|length }} shown</p></div>
+    <div class="filters">
+      <span class="muted small">Show</span>
+      <a href="{{ url_for('instructor.course_students', course_id=course.id, view='all', sort=sort) }}" class="{{ 'active' if view == 'all' }}">All</a>
+      <a href="{{ url_for('instructor.course_students', course_id=course.id, view='support', sort=sort) }}" class="{{ 'active' if view == 'support' }}">Need support</a>
+      <a href="{{ url_for('instructor.course_students', course_id=course.id, view='attendance', sort=sort) }}" class="{{ 'active' if view == 'attendance' }}">Attendance concern</a>
+      <a href="{{ url_for('instructor.course_students', course_id=course.id, view='declining', sort=sort) }}" class="{{ 'active' if view == 'declining' }}">Declining ({{ summary.declining }})</a>
+    </div>
+  </div>
+
+  <div class="scroll">
+  <table class="table">
+    <thead>
+      <tr>
+        <th><a href="{{ url_for('instructor.course_students', course_id=course.id, view=view, sort='name') }}" class="{{ 'sorted' if sort == 'name' }}">Student</a></th>
+        <th><a href="{{ url_for('instructor.course_students', course_id=course.id, view=view, sort='grade') }}" class="{{ 'sorted' if sort == 'grade' }}">Grade</a></th>
+        <th>Performance</th>
+        <th>Trend</th>
+        <th><a href="{{ url_for('instructor.course_students', course_id=course.id, view=view, sort='attendance') }}" class="{{ 'sorted' if sort == 'attendance' }}">Attendance</a></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for s in students %}
+      <tr>
+        <td><a class="student-link" href="{{ url_for('instructor.student_trend', course_id=course.id, student_id=s.student_id) }}"><strong>{{ s.name }}</strong></a><br><span class="muted small">{{ s.email }}</span></td>
+        <td class="num">{{ pct(s.grade) }}</td>
+        <td>{{ badge(s.band[0], s.band[1]) }}</td>
+        <td>{{ badge(s.trend.status, s.trend.label) }}{% if s.trend.change is not none %} <span class="muted small">{{ pts(s.trend.change) }}</span>{% endif %}</td>
+        <td>{% if s.att.held %}{{ pct(s.att.attendance_pct) }} {{ badge(s.att.status, s.att.label) }}{% else %}<span class="muted">N/A</span>{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted pad">No students match this filter.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct %}
+{% block title %}{{ data.student.name }} risk factors | SPMS{% endblock %}
+{% block content %}
+{% set sm = data.summary %}
+<a class="back" href="{{ url_for('advisor.student_overview', student_id=data.student.id) }}">Back to {{ data.student.name }}</a>
+<header class="page-head">
+  <h1>Risk factors: {{ data.student.name }}</h1>
+  <p class="muted">{{ data.student.email }} &middot; what is behind the student's academic risk, course by course</p>
+</header>
+
+{% if sm.level == 'none' %}
+<section class="risk-banner risk-none">
+  <div>
+    <h2>Risk cannot currently be calculated</h2>
+    <p>{% if sm.course_count == 0 %}The student is not enrolled in any course yet.{% else %}None of the courses has a posted grade or a warning sign yet, so there are no risk factors to show.{% endif %}
+       Factors appear here as soon as grades, attendance or results are recorded.</p>
+  </div>
+</section>
+{% else %}
+<section class="risk-banner risk-{{ sm.level }}">
+  <div>
+    <p class="risk-eyebrow">Overall academic risk</p>
+    <h2>{{ sm.label }}</h2>
+    <p>
+      {% if sm.level == 'high' %}{{ sm.counts.high }} of {{ sm.course_count }} course{{ 's' if sm.course_count != 1 }} at high risk.
+      {% elif sm.level == 'medium' %}Early warning signs in {{ sm.counts.medium }} course{{ 's' if sm.counts.medium != 1 }}.
+      {% else %}No warning signs in any rated course.{% endif %}
+      The overall level is the highest course level.
+    </p>
+  </div>
+</section>
+
+<section class="stats stats-4">
+  <article><span>High risk</span><strong class="status-exceeded">{{ sm.counts.high }}</strong><small>courses</small></article>
+  <article><span>Medium risk</span><strong class="status-warning">{{ sm.counts.medium }}</strong><small>courses</small></article>
+  <article><span>Risk points</span><strong>{{ data.total_points }}</strong><small>across all factors</small></article>
+  <article><span>Biggest factor</span><strong>{{ data.factor_totals[0][0] if data.factor_totals else 'None' }}</strong><small>{% if data.factor_totals %}{{ data.factor_totals[0][1] }} points in total{% else %}no points{% endif %}</small></article>
+</section>
+{% endif %}
+
+{% if data.contributing %}
+<section class="panel">
+  <div class="panel-head"><div><h2>Key contributing factors</h2><p class="muted">Every factor that adds risk points, biggest first</p></div></div>
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>#</th><th>Factor</th><th>Course</th><th>Data</th><th>Why it counts</th><th>Points</th></tr></thead>
+    <tbody>
+    {% for f in data.contributing %}
+      <tr>
+        <td><span class="rank">{{ loop.index }}</span></td>
+        <td><strong>{{ f.name }}</strong></td>
+        <td>{{ f.course_name }}<br><span class="muted small">{{ f.course_code }}</span></td>
+        <td>{{ f.value }}</td>
+        <td>{{ f.detail }}</td>
+        <td class="num">{{ badge(f.state, '+' ~ f.points) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% elif sm.level in ('low',) %}
+<section class="notice notice-ok">
+  <div><h2>No contributing risk factors</h2><p>Grades, attendance and trends are within the limits in every rated course.</p></div>
+</section>
+{% endif %}
+
+{% if data.unavailable %}
+<section class="notice">
+  <div>
+    <h2>Some risk factors are unavailable</h2>
+    <p>These indicators cannot be judged yet because their data is missing:
+      {% for f in data.unavailable %}{{ f.name|lower }} in {{ f.course_name }} ({{ f.value|lower }}){% if not loop.last %}; {% endif %}{% endfor %}.
+      The risk level is based only on the data that exists.</p>
+  </div>
+</section>
+{% endif %}
+
+{% if data.courses %}
+<h2 class="section-title">Factors by course</h2>
+{% for c in data.courses %}
+<article class="factor-card">
+  <header>
+    <div><h3>{{ c.course_name }}</h3><span class="muted small">{{ c.course_code }} &middot; {{ c.instructor or 'Instructor not assigned' }}</span></div>
+    <div>{{ badge(c.risk.level, c.risk.label) }} <span class="muted small">{{ c.risk.points }} point{{ 's' if c.risk.points != 1 }}</span></div>
+  </header>
+  {% for f in c.risk.factors %}
+  <div class="factor-row">
+    <strong>{{ f.name }}</strong>
+    <span>{{ f.value }}</span>
+    <span>{{ f.detail }}
+      <div class="pointbar pointbar-{{ f.state }}" role="img" aria-label="{{ f.points }} of {{ f.max_points }} points"><i style="width: {{ (f.points * 100 / f.max_points)|round|int if f.max_points else 0 }}%"></i></div></span>
+    <span class="points">{% if f.state == 'none' %}<span class="muted">N/A</span>{% else %}{{ f.points }} / {{ f.max_points }}{% endif %}</span>
+  </div>
+  {% endfor %}
+</article>
+{% endfor %}
+{% endif %}
+
+<p class="muted small">0 points = Low, {{ config.RISK_MEDIUM_AT }}-{{ config.RISK_HIGH_AT - 1 }} = Medium, {{ config.RISK_HIGH_AT }} or more = High. Absences are counted against the {{ config.SEMESTER_CLASSES }} classes of the semester.</p>
+{% endblock %}

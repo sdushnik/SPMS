@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct, pts %}
+{% block title %}Report | {{ data.student.name }} | SPMS{% endblock %}
+{% block content %}
+{% set st = data.student %}{% set o = data.overview %}
+<a class="back no-print" href="{{ url_for('advisor.student_overview', student_id=st.id) }}">Back to {{ st.name }}</a>
+
+<header class="page-head report-head">
+  <div>
+    <h1>Student performance report</h1>
+    <p><strong>{{ st.name }}</strong> &middot; {{ st.email }}</p>
+    <p class="muted small">Prepared for {{ data.advisor_name }} &middot; generated {{ data.generated_at|when }}</p>
+  </div>
+  {% if data.ready %}<button class="button no-print" type="button" onclick="window.print()">Print / save as PDF</button>{% endif %}
+</header>
+
+{% if not data.ready %}
+<section class="notice notice-bad">
+  <div>
+    <h2>The report cannot be generated</h2>
+    <p>{{ st.name }} is not enrolled in any course, so there are no grades, attendance, trends or risks to report. No report was produced, to avoid showing empty or misleading figures. Ask the Admin to enroll the student first.</p>
+  </div>
+</section>
+{% else %}
+
+{% if data.missing %}
+<section class="notice report-missing">
+  <div>
+    <h2>Some data is missing</h2>
+    <p>The report shows only what exists. Where data is missing it says <em>Not available</em> instead of showing a guess, and averages use only the courses that have data.</p>
+    <ul class="reasons">
+      {% for m in data.missing %}<li><strong>{{ m.source }}{% if m.course %} &middot; {{ m.course }}{% endif %}:</strong> {{ m.text }}</li>{% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<section class="panel report-section">
+  <h2>1. Summary</h2>
+  <div class="stats stats-4">
+    <article><span>Overall risk</span><strong class="status-text">{{ data.risk.label }}</strong><small>Highest risk among {{ data.risk.course_count }} course{{ 's' if data.risk.course_count != 1 }}</small></article>
+    <article><span>Average grade</span><strong>{{ pct(o.avg_grade, 1) }}</strong><small>{% if data.graded_count == o.course_count %}All {{ o.course_count }} courses{% else %}Based on {{ data.graded_count }} of {{ o.course_count }} courses (others have no grade){% endif %}</small></article>
+    <article><span>Attendance</span><strong>{{ pct(o.attendance.attendance_pct, 1) if o.attendance.held else 'Not available' }}</strong><small>{% if o.attendance.held %}{{ o.attendance.absent }} absences out of {{ o.attendance.total }} semester classes{% else %}No attendance recorded{% endif %}</small></article>
+    <article><span>Support actions</span><strong>{{ data.support|length }}</strong><small>{{ data.messages|length }} message{{ 's' if data.messages|length != 1 }} from instructors</small></article>
+  </div>
+</section>
+
+<section class="panel report-section">
+  <h2>2. Grades and attendance by course</h2>
+  <div class="scroll"><table class="table">
+    <thead><tr><th>Course</th><th>Instructor</th><th>Grade</th><th>Performance</th><th>Attendance</th></tr></thead>
+    <tbody>
+    {% for c in data.courses %}
+      <tr>
+        <td><strong>{{ c.course_name }}</strong><br><span class="muted small">{{ c.course_code }}</span></td>
+        <td>{{ c.instructor or 'Not assigned' }}</td>
+        <td class="num">{{ pct(c.grade) if c.grade is not none else 'Not available' }}</td>
+        <td>{{ badge(c.band[0], c.band[1]) }}</td>
+        <td>{% if c.att.held %}{{ pct(c.att.attendance_pct) }} <span class="muted small">({{ c.att.absent }} of {{ c.att.total }} missed)</span> {{ badge(c.att.status, c.att.label) }}{% else %}<span class="muted">Not available</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="panel report-section">
+  <h2>3. Performance trends</h2>
+  <div class="scroll"><table class="table">
+    <thead><tr><th>Course</th><th>Results used</th><th>Early average</th><th>Recent average</th><th>Direction</th></tr></thead>
+    <tbody>
+    {% for c in data.courses %}
+      <tr>
+        <td><strong>{{ c.course_name }}</strong></td>
+        <td class="num">{{ c.trend.count }}</td>
+        {% if c.trend.status == 'none' %}
+        <td colspan="3" class="muted">Not available: at least {{ config.TREND_MIN_RESULTS }} results are needed.</td>
+        {% else %}
+        <td class="num">{{ pct(c.trend.early) }}</td><td class="num">{{ pct(c.trend.recent) }}</td>
+        <td>{{ badge(c.trend.status, c.trend.label) }} <span class="muted small">{{ pts(c.trend.change) }}</span></td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="panel report-section">
+  <h2>4. Academic risk</h2>
+  <p>Overall risk: {{ badge(data.risk.level, data.risk.label) }}</p>
+  <div class="scroll"><table class="table">
+    <thead><tr><th>Course</th><th>Risk</th><th>Points</th><th>Reasons</th></tr></thead>
+    <tbody>
+    {% for c in data.courses %}
+      <tr>
+        <td><strong>{{ c.course_name }}</strong></td>
+        <td>{{ badge(c.risk.level, c.risk.label) }}</td>
+        <td class="num">{{ c.risk.points if c.risk.level != 'none' else 'N/A' }}</td>
+        <td>{% if c.risk.reasons %}<ul class="reasons">{% for r in c.risk.reasons %}<li>{{ r }}</li>{% endfor %}</ul>{% elif c.risk.level == 'none' %}<span class="muted">Cannot be calculated.</span>{% else %}<span class="muted">No risk indicators.</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="panel report-section">
+  <h2>5. Support history</h2>
+  {% for a in data.support %}
+  <article class="timeline-item">
+    <div class="timeline-head"><strong>{{ a.action_type }}</strong><span class="muted small">{{ a.action_date.strftime('%d %b %Y') }}</span></div>
+    <p class="message-body">{{ a.details }}</p>
+    {% if a.follow_up %}<p class="small"><strong>Follow-up:</strong> {{ a.follow_up }}</p>{% endif %}
+    <p class="muted small">Recorded by {{ a.advisor_name or 'a former advisor' }}</p>
+  </article>
+  {% else %}
+  <p class="muted">Not available: no support action has been recorded for this student.</p>
+  {% endfor %}
+  {% if data.messages %}
+  <h3>Messages sent by instructors</h3>
+  <ul class="reasons">
+    {% for m in data.messages %}<li>{{ m.delivered_at|when }} &middot; {{ config.MESSAGE_LABELS[m.category] }}{% if m.course_code %} ({{ m.course_code }}){% endif %}: {{ m.subject }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

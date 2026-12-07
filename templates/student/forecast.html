@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct, chance, forecast_note, period_cell %}
+{% block title %}Grade forecast | SPMS{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Grade forecast</h1>
+  <p class="muted">What final grade can you expect in each course, and what would change it? Open a course to try &ldquo;what if I score&hellip;&rdquo;.</p>
+</header>
+
+{% if not courses %}
+<section class="panel"><p class="muted pad">You are not enrolled in any course yet.</p></section>
+{% else %}
+<section class="panel">
+  <div class="panel-head"><div><h2>Expected final grade by course</h2><p class="muted">Lowest first, so you see where it matters most. The course grade is made of the prefinal and the final; each is shown as a percentage of itself, with your chance of being on track in it. &ldquo;Minimum&rdquo; and &ldquo;On track&rdquo; are the chances of reaching a {{ config.GRADE_RETAKE }}% and a {{ config.GRADE_ON_TRACK }}% course grade. A retake depends only on absences.</p></div></div>
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>Course</th><th>Grade so far</th><th>Graded / to come</th><th>Prefinal ({{ config.GRADING_PERIODS[0][2] }}%)</th><th>Final ({{ config.GRADING_PERIODS[1][2] }}%)</th><th>Expected course grade</th><th>Minimum ({{ config.GRADE_RETAKE }}%)</th><th>On track</th><th></th></tr></thead>
+    <tbody>
+    {% for c in courses %}{% set f = c.forecast %}
+      <tr>
+        <td><strong>{{ c.course_name }}</strong><br><span class="muted small">{{ c.course_code }}</span></td>
+        <td class="num">{{ pct(f.grade) }}</td>
+        {% if f.available %}
+        <td>{{ '%.0f'|format(f.recorded) }}% / {{ '%.0f'|format(f.remaining) }}%
+          <div class="fc-split" role="img" aria-label="{{ '%.0f'|format(f.recorded) }}% graded, {{ '%.0f'|format(f.remaining) }}% still to come"><i style="width: {{ f.recorded|round|int }}%"></i></div></td>
+        {% for p in f.periods %}<td>{{ period_cell(p) }}</td>{% endfor %}
+        {% if f.complete %}
+        <td><strong>{{ pct(f.grade) }}</strong> {{ badge(c.band[0], c.band[1]) }}<br><span class="muted small">Everything is graded: this is your final grade</span></td>
+        {% else %}
+        <td><strong class="fc-big">{{ pct(f.final.mean) }}</strong> {{ badge(f.final.band[0], f.final.band[1]) }}<br><span class="muted small">likely {{ pct(f.final.low) }} to {{ pct(f.final.high) }}</span></td>
+        {% endif %}
+        {% set retake = f.targets|selectattr('threshold', 'equalto', config.GRADE_RETAKE)|first %}
+        {% set ontrack = f.targets|selectattr('threshold', 'equalto', config.GRADE_ON_TRACK)|first %}
+        <td>{% if retake %}{{ chance(retake.chance) }}{% endif %}</td>
+        <td>{% if ontrack %}{{ chance(ontrack.chance) }}{% endif %}</td>
+        <td class="actions-col"><a class="link" href="{{ url_for('student.forecast_course', course_id=c.course_id) }}" aria-label="{{ 'Details' if f.complete else 'What-if' }} for {{ c.course_name }}">{{ 'Open' }} &rsaquo;</a></td>
+        {% else %}
+        <td colspan="6" class="muted">{% if c.grade is none %}No results yet, so there is nothing to forecast.{% elif f.reason == 'no_model' %}The forecast model is not installed.{% else %}This grade has no assessment breakdown, so it cannot be forecast.{% endif %}</td>
+        <td></td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{{ forecast_note() }}
+{% endblock %}

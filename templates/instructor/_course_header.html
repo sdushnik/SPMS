@@ -1,0 +1,27 @@
+{# expects: course, active ('students' | 'at_risk' | 'threshold' | 'marks' | 'attendance' | 'messages' | 'topics')
+   Two sections: "Students" (people: performance, attendance, marks, messages) and
+   "Course content" (what is taught: weekly topics and materials). #}
+{% set section = 'content' if active == 'topics' else 'students' %}
+<a class="back" href="{{ url_for('instructor.courses') }}">&larr; All my courses</a>
+<header class="page-head">
+  <h1>{{ course.course_name }}</h1>
+  <p class="muted">{{ course.course_code }}</p>
+</header>
+
+<nav class="section-switch" aria-label="Course sections">
+  <a href="{{ url_for('instructor.course_students', course_id=course.id) }}" class="{{ 'active' if section == 'students' }}" {{ 'aria-current=page' if section == 'students' }}>
+    <strong>Students</strong><span>Performance, attendance, marks and messages</span></a>
+  <a href="{{ url_for('instructor.course_topics', course_id=course.id) }}" class="{{ 'active' if section == 'content' }}" {{ 'aria-current=page' if section == 'content' }}>
+    <strong>Course content</strong><span>Weekly topics and materials</span></a>
+</nav>
+
+{% if section == 'students' %}
+<div class="tabs" role="tablist">
+  <a href="{{ url_for('instructor.course_students', course_id=course.id) }}" class="{{ 'active' if active == 'students' }}">Performance</a>
+  <a href="{{ url_for('instructor.course_at_risk', course_id=course.id) }}" class="{{ 'active' if active == 'at_risk' }}">At-risk</a>
+  <a href="{{ url_for('instructor.course_attendance_threshold', course_id=course.id) }}" class="{{ 'active' if active == 'threshold' }}">Over absence limit</a>
+  <a href="{{ url_for('instructor.course_marks', course_id=course.id) }}" class="{{ 'active' if active == 'marks' }}">Marks</a>
+  <a href="{{ url_for('instructor.course_attendance', course_id=course.id) }}" class="{{ 'active' if active == 'attendance' }}">Attendance</a>
+  <a href="{{ url_for('instructor.course_messages', course_id=course.id) }}" class="{{ 'active' if active == 'messages' }}">Messages</a>
+</div>
+{% endif %}

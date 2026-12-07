@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct %}
+{% block title %}My students | SPMS{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>My students</h1>
+  <p class="muted">Students assigned to you. Open one to see their performance across all courses.</p>
+</header>
+
+{% if alerts.unread %}
+<section class="notice">
+  <div>
+    <h2>{{ alerts.unread }} new high-risk alert{{ 's' if alerts.unread != 1 }}</h2>
+    <p>{{ alerts.active|selectattr('read_at', 'none')|map(attribute='student_name')|list|join(', ') }} {{ 'are' if alerts.unread != 1 else 'is' }} at high risk.</p>
+  </div>
+  <a class="button" href="{{ url_for('advisor.alerts') }}">Open alerts</a>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Assigned students</h2><p class="muted">{{ students|length }} student{{ 's' if students|length != 1 }}</p></div>
+  </div>
+  <div class="toolbar no-print">
+    <input class="search" type="search" placeholder="Search by name or e-mail" aria-label="Search students" data-filter-input>
+    <select class="search" style="flex:none;min-width:160px" aria-label="Filter by risk" data-filter-risk>
+      <option value="">All risk levels</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="none">Not rated</option>
+    </select>
+  </div>
+  <div class="scroll">
+  <table class="table" data-filterable>
+    <thead><tr><th>Student</th><th>Courses</th><th>Average grade</th><th>Attendance</th><th>Risk</th><th>Flags</th><th></th></tr></thead>
+    <tbody>
+    {% for s in students %}{% set o = s.overview %}
+      <tr data-search="{{ (s.name ~ ' ' ~ s.email)|lower }}" data-risk="{{ s.risk.level }}">
+        <td><a class="student-link" href="{{ url_for('advisor.student_overview', student_id=s.id) }}"><strong>{{ s.name }}</strong></a><br><span class="muted small">{{ s.email }}</span></td>
+        <td class="num">{{ o.course_count }}</td>
+        <td class="num">{{ pct(o.avg_grade, 1) }}</td>
+        <td class="num">{% if o.attendance.held %}{{ pct(o.attendance.attendance_pct, 1) }}{% else %}N/A{% endif %}</td>
+        <td>{{ badge(s.risk.level, s.risk.label) }}</td>
+        <td>
+          {% if o.needs_support %}{{ badge('support', o.needs_support ~ ' need support') }}{% endif %}
+          {% if o.attendance_flags %}{{ badge('exceeded', o.attendance_flags ~ ' attendance') }}{% endif %}
+          {% if not o.needs_support and not o.attendance_flags %}{{ badge('ok', 'No flags') }}{% endif %}
+        </td>
+        <td class="actions-col"><a class="link" href="{{ url_for('advisor.student_overview', student_id=s.id) }}">View</a>
+          <a class="link" href="{{ url_for('advisor.student_support', student_id=s.id) }}">Support</a>
+          <a class="link" href="{{ url_for('advisor.student_report', student_id=s.id) }}">Report</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted pad">No students are assigned to you yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="no-results">No student matches your search.</p>
+  </div>
+</section>
+{% endblock %}

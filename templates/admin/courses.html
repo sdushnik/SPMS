@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, csrf %}
+{% block title %}Courses | Admin | SPMS{% endblock %}
+{% block content %}
+{% set active = 'courses' %}{% include 'admin/_header.html' %}
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Courses</h2><p class="muted">Assign an instructor straight from the table.</p></div>
+    <a class="button" href="{{ url_for('admin.course_new') }}">Create course</a>
+  </div>
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>Course</th><th>Instructor</th><th>Students</th><th class="actions-col">Actions</th></tr></thead>
+    <tbody>
+    {% for c in courses %}
+      <tr>
+        <td><strong>{{ c.course_name }}</strong><br><span class="muted small">{{ c.course_code }}</span></td>
+        <td>
+          <form method="post" action="{{ url_for('admin.course_assign', course_id=c.id) }}" class="inline-form">
+            {{ csrf() }}
+            <select name="instructor_id" aria-label="Instructor for {{ c.course_code }}">
+              <option value="">Not assigned</option>
+              {% for i in instructors %}<option value="{{ i.id }}" {{ 'selected' if c.instructor_id == i.id }}>{{ i.name }}</option>{% endfor %}
+            </select>
+            <button class="button button-ghost button-small" type="submit">Assign</button>
+          </form>
+        </td>
+        <td class="num">{{ c.enrolled }}</td>
+        <td class="actions-col">
+          <a class="link" href="{{ url_for('admin.course_edit', course_id=c.id) }}">Edit</a>
+          <a class="link link-danger" href="{{ url_for('admin.course_delete', course_id=c.id) }}">Delete</a>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="muted pad">No courses yet. Create the first one.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

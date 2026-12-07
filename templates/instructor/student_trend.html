@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct, pts %}
+{% block title %}{{ student.name }} | {{ course.course_name }} | SPMS{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('instructor.course_students', course_id=course.id) }}">Back to {{ course.course_name }}</a>
+<header class="page-head">
+  <h1>{{ student.name }}</h1>
+  <p class="muted">{{ student.email }} &middot; {{ course.course_code }} {{ course.course_name }}</p>
+  <p><a class="button" href="{{ url_for('instructor.course_messages', course_id=course.id, student_id=student.student_id) }}">Send message</a></p>
+</header>
+
+<section class="stats">
+  <article><span>Current grade</span><strong>{{ pct(student.grade) }}</strong><small>{{ badge(student.band[0], student.band[1]) }}</small></article>
+  <article><span>Trend</span><strong class="status-text">{{ student.trend.label }}</strong>
+    <small>{% if student.trend.change is not none %}{{ pts(student.trend.change) }} (recent vs early results){% else %}Needs at least {{ config.TREND_MIN_RESULTS }} results{% endif %}</small></article>
+  <article><span>Attendance</span><strong>{{ pct(student.att.attendance_pct, 1) if student.att.held else 'N/A' }}</strong>
+    <small>{% if student.att.held %}{{ badge(student.att.status, student.att.label) }}{% else %}No records{% endif %}</small></article>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Results over time</h2>
+      <p class="muted"><span class="legend legend-line"></span> {{ student.name.split()[0] }} &nbsp; <span class="legend legend-dash"></span> Class average</p></div>
+  </div>
+  {% if results %}
+    {{ line_chart(results|map(attribute='score')|list, labels=results|map(attribute='assessment')|list,
+                  compare=class_scores, status=student.trend.status) }}
+    <div class="scroll">
+    <table class="table">
+      <thead><tr><th>Assessment</th><th>Date</th><th>Score</th><th>Class average</th><th>Difference</th></tr></thead>
+      <tbody>
+      {% for r in results %}
+        <tr>
+          <td>{{ r.assessment }}</td>
+          <td>{{ r.assessed_on|pretty_date }}</td>
+          <td class="num"><strong>{{ pct(r.score) }}</strong></td>
+          <td class="num">{{ pct(class_scores[loop.index0]) }}</td>
+          <td class="num">{{ pts(r.score - class_scores[loop.index0]) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% else %}
+    <p class="muted pad">No graded results for this student yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

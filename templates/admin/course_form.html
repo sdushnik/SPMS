@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}{{ 'Edit' if course else 'Create' }} course | Admin | SPMS{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('admin.courses') }}">All courses</a>
+<header class="page-head">
+  <h1>{{ 'Edit ' ~ course.course_code if course else 'Create course' }}</h1>
+  <p class="muted">An instructor can be assigned now or later.</p>
+</header>
+
+<form method="post" class="panel form-card">
+  {{ csrf() }}
+  {% if errors %}<div class="alert alert-error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <label class="field">Course code
+    <input name="course_code" value="{{ values.course_code or '' }}" placeholder="e.g. SE 401" required autocomplete="off"></label>
+  <label class="field">Course name
+    <input name="course_name" value="{{ values.course_name or '' }}" required autocomplete="off"></label>
+  <label class="field">Instructor
+    <select name="instructor_id">
+      <option value="">Not assigned</option>
+      {% for i in instructors %}<option value="{{ i.id }}" {{ 'selected' if values.instructor_id|string == i.id|string }}>{{ i.name }}</option>{% endfor %}
+    </select></label>
+  <div class="form-actions">
+    <button class="button" type="submit">{{ 'Save changes' if course else 'Create course' }}</button>
+    <a class="button button-ghost" href="{{ url_for('admin.courses') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

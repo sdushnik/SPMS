@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, csrf %}
+{% block title %}{{ course.course_name }} messages | SPMS{% endblock %}
+{% block content %}
+{% set active = 'messages' %}{% include 'instructor/_course_header.html' %}
+
+{% if not messaging_on %}
+<div class="alert alert-error">The messaging service is switched off. Messages cannot be delivered until it is switched on again (<code>MESSAGING_ENABLED</code> in config.py).</div>
+{% endif %}
+
+<section class="panel form-card message-form">
+  <div class="panel-head"><div><h2>Send a message to a student</h2>
+    <p class="muted">The student sees it in their <strong>Messages</strong> page. Only students enrolled in this course can be chosen.</p></div></div>
+  {% if errors %}<div class="alert alert-error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <form method="post" action="{{ url_for('instructor.course_messages', course_id=course.id) }}">
+    {{ csrf() }}
+    <label class="field">Student
+      <select name="student_id" required>
+        <option value="" disabled {{ 'selected' if not student_id }}>Choose a student</option>
+        {% for s in students %}<option value="{{ s.student_id }}" {{ 'selected' if student_id == s.student_id }}>{{ s.name }}</option>{% endfor %}
+      </select></label>
+    <label class="field">Type
+      <select name="category" required>
+        {% for key, label in categories.items() %}<option value="{{ key }}" {{ 'selected' if values.category == key }}>{{ label }}</option>{% endfor %}
+      </select></label>
+    <label class="field">Subject
+      <input name="subject" value="{{ values.subject }}" maxlength="{{ config.MESSAGE_SUBJECT_MAX }}" required autocomplete="off"></label>
+    <label class="field">Message
+      <textarea name="body" rows="6" minlength="{{ config.MESSAGE_BODY_MIN }}" maxlength="{{ config.MESSAGE_BODY_MAX }}" required>{{ values.body }}</textarea></label>
+    <div class="form-actions"><button class="button" type="submit">Send message</button>
+      <span class="muted small">Tip: the <em>Message</em> links in the other tabs fill in a suggested text.</span></div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><div><h2>Messages sent in this course</h2><p class="muted">{{ sent|length }} attempt{{ 's' if sent|length != 1 }}; a failed message was not delivered</p></div></div>
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>Sent</th><th>Student</th><th>Type</th><th>Subject</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for m in sent %}
+      <tr>
+        <td class="muted small">{{ m.created_at|when }}</td>
+        <td><strong>{{ m.student_name }}</strong></td>
+        <td>{{ config.MESSAGE_LABELS[m.category] }}</td>
+        <td>{{ m.subject }}</td>
+        <td>{% if m.status == 'delivered' %}{{ badge('ok', 'Delivered') }}{% if m.read_at %} <span class="muted small">read {{ m.read_at|when }}</span>{% else %} <span class="muted small">not read yet</span>{% endif %}
+            {% else %}{{ badge('failed', 'Not delivered') }}<br><span class="muted small">{{ m.failure_reason }}</span>{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted pad">You have not sent any message in this course yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

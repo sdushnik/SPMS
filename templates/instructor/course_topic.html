@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}Week {{ week }} | {{ course.course_name }} | SPMS{% endblock %}
+{% block content %}
+{% set active = 'topics' %}{% include 'instructor/_course_header.html' %}
+
+<a class="back" href="{{ url_for('instructor.course_topics', course_id=course.id) }}">&larr; All {{ config.SEMESTER_WEEKS }} weeks</a>
+<h2 class="week-title">Week {{ week }} of {{ config.SEMESTER_WEEKS }}</h2>
+<p class="muted week-sub">{% if classes %}Classes recorded this week: {% for d in classes %}{{ d|pretty_date }}{{ ', ' if not loop.last }}{% endfor %}.{% else %}No class has been recorded for this week yet.{% endif %}</p>
+
+<div class="topic-layout">
+  <div>
+    <section class="panel">
+      <div class="panel-head"><div><h2>1. Topic</h2><p class="muted">What this week is about.</p></div></div>
+      {% if errors %}<div class="alert alert-error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+      <form method="post" action="{{ url_for('instructor.course_topic', course_id=course.id, week=week) }}">
+        {{ csrf() }}
+        <label class="field">Topic title
+          <input name="title" value="{{ values.title }}" maxlength="{{ config.TOPIC_TITLE_MAX }}" required autocomplete="off"></label>
+        <label class="field">What is covered (optional)
+          <textarea name="description" rows="5" maxlength="{{ config.TOPIC_DESCRIPTION_MAX }}">{{ values.description }}</textarea></label>
+        <div class="form-actions"><button class="button" type="submit">Save topic</button></div>
+      </form>
+    </section>
+    {% if topic %}
+    <form method="post" class="danger-zone" action="{{ url_for('instructor.course_topic_delete', course_id=course.id, week=week) }}" onsubmit="return confirm('Remove the week {{ week }} topic and all its materials?')">
+      {{ csrf() }}<button class="button button-ghost button-small link-danger-btn" type="submit">Remove this week's topic</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <div>
+    {% if topic %}
+    <section class="panel">
+      <div class="panel-head"><div><h2>2. Materials</h2><p class="muted">Students see these in their weekly topics and in the message they get if they miss this week. Every week needs at least one material, and the last one cannot be removed once a class has been held.</p></div></div>
+      <ul class="material-list">
+      {% for m in topic.materials %}
+        <li>
+          <div>
+            <strong>{{ m.title }}</strong>
+            {% if m.url %}<a class="link" href="{{ m.url }}" target="_blank" rel="noopener noreferrer">Open link</a>
+            {% else %}<a class="link" href="{{ url_for('instructor.course_material_download', material_id=m.id) }}">Download {{ m.original_name }}</a>{% endif %}
+          </div>
+          <form method="post" action="{{ url_for('instructor.course_material_delete', material_id=m.id) }}">{{ csrf() }}<button class="button button-ghost button-small" type="submit">Remove</button></form>
+        </li>
+      {% else %}
+        <li class="muted"><strong>No materials yet.</strong> Add one below: nobody can be marked absent for this week until it has a material.</li>
+      {% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><div><h2>Add a material</h2><p class="muted">Paste a link <em>or</em> choose a file ({{ extensions|join(', ') }}; up to {{ (config.MAX_CONTENT_LENGTH / 1048576)|int }} MB).</p></div></div>
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('instructor.course_material_add', course_id=course.id, week=week) }}">
+        {{ csrf() }}
+        <label class="field">Name shown to students (optional)
+          <input name="title" maxlength="{{ config.MATERIAL_TITLE_MAX }}" autocomplete="off" placeholder="e.g. Lecture slides"></label>
+        <label class="field">Link
+          <input name="url" type="url" maxlength="{{ config.MATERIAL_URL_MAX }}" placeholder="https://..."></label>
+        <p class="or-line">or</p>
+        <label class="field">File
+          <input name="file" type="file"></label>
+        <div class="form-actions"><button class="button" type="submit">Add material</button></div>
+      </form>
+    </section>
+    {% else %}
+    <section class="panel">
+      <div class="panel-head"><div><h2>2. Materials</h2></div></div>
+      <p class="muted">Save the topic first, then you can attach links and files here.</p>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

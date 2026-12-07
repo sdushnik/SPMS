@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}My profile | SPMS{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>My profile</h1>
+  <p class="muted">{% if can_edit_name %}Change how your name and picture appear to other people in the system.{% else %}Change your profile picture. Your name can only be changed by the administrator.{% endif %}</p>
+</header>
+
+<div class="profile-grid">
+  <section class="panel">
+    <div class="panel-head"><div><h2>Your name</h2></div></div>
+    {% if errors %}<div class="alert alert-error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if can_edit_name %}
+    <form method="post" action="{{ url_for('profile.edit') }}">
+      {{ csrf() }}
+      <label class="field">Display name
+        <input name="name" value="{{ name }}" minlength="{{ config.NAME_MIN }}" maxlength="{{ config.NAME_MAX }}" required autocomplete="name"></label>
+      <div class="form-actions"><button class="button" type="submit">Save name</button></div>
+    </form>
+    {% else %}
+    <dl class="facts-list">
+      <div><dt>Name</dt><dd>{{ user.name }}</dd></div>
+    </dl>
+    <p class="muted small">Your name can only be changed by the administrator. If it is wrong, ask the administrator to correct it.</p>
+    {% endif %}
+    <dl class="facts-list">
+      <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+      <div><dt>Role</dt><dd>{{ user.role }}</dd></div>
+    </dl>
+    <p class="muted small">Your email and role are set by the administrator.</p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h2>Profile photo</h2></div></div>
+    <div class="photo-row">
+      {% if user.photo %}<img class="avatar avatar-img avatar-xl" src="{{ url_for('profile.photo', v=user.photo) }}" alt="Your profile photo">
+      {% else %}<span class="avatar avatar-xl" aria-hidden="true">{{ user.name[0]|upper }}</span>{% endif %}
+      <p class="muted">{% if user.photo %}This is your current photo.{% else %}You have no photo yet, so your initial is shown.{% endif %}<br>PNG, JPG, GIF or WebP, up to {{ photo_max_mb }} MB.</p>
+    </div>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('profile.photo_upload') }}">
+      {{ csrf() }}
+      <label class="field">Choose a photo
+        <input name="photo" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required></label>
+      <div class="form-actions"><button class="button" type="submit">Upload photo</button></div>
+    </form>
+    {% if user.photo %}
+    <form method="post" action="{{ url_for('profile.photo_remove') }}" class="remove-photo">
+      {{ csrf() }}<button class="button button-ghost button-small" type="submit">Remove photo</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

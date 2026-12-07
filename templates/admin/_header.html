@@ -1,0 +1,11 @@
+{# expects: counts, active ('users' | 'courses' | 'enrollments' | 'advisors') #}
+<header class="page-head">
+  <h1>Administration</h1>
+  <p class="muted">Manage the people, courses and enrollments of the system.</p>
+</header>
+<div class="tabs" role="tablist">
+  <a href="{{ url_for('admin.users') }}" class="{{ 'active' if active == 'users' }}">Users ({{ counts.users }})</a>
+  <a href="{{ url_for('admin.courses') }}" class="{{ 'active' if active == 'courses' }}">Courses ({{ counts.courses }})</a>
+  <a href="{{ url_for('admin.enrollments') }}" class="{{ 'active' if active == 'enrollments' }}">Enrollments ({{ counts.enrollments }})</a>
+  <a href="{{ url_for('admin.advisors') }}" class="{{ 'active' if active == 'advisors' }}">Advisor assignments</a>
+</div>

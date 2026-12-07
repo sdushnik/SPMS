@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct %}
+{% block title %}{{ course.course_name }} attendance | SPMS{% endblock %}
+{% block content %}
+{% from '_macros.html' import csrf %}
+{% set active = 'attendance' %}{% include 'instructor/_course_header.html' %}
+
+<section class="stats stats-4">
+  <article><span>Average attendance</span><strong>{{ pct(summary.avg_attendance.attendance_pct, 1) }}</strong><small>{{ sessions|length }} of {{ config.SEMESTER_CLASSES }} classes held</small></article>
+  <article><span>Good standing</span><strong>{{ summary.count - summary.warning - summary.exceeded }}</strong><small>Under {{ config.ABSENCE_WARNING_PCT }}% absent</small></article>
+  <article><span>Close to limit</span><strong>{{ summary.warning }}</strong><small>{{ config.ABSENCE_WARNING_PCT }}-{{ config.ABSENCE_LIMIT_PCT }}% absent</small></article>
+  <article><span>Retake</span><strong>{{ summary.exceeded }}</strong><small>More than {{ config.ABSENCE_LIMIT_PCT }}% absent</small></article>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Record attendance</h2><p class="muted">Choose a class date, then mark every enrolled student present or absent.</p></div>
+  </div>
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  <form method="get" class="inline-form attendance-date-form">
+    <label for="attendance-date">Class date</label>
+    <input id="attendance-date" name="date" type="date" value="{{ selected_date }}" required>
+    <button class="button button-ghost button-small" type="submit">Load roster</button>
+  </form>
+  {% if roster %}
+  <form method="post" class="attendance-form">
+    {{ csrf() }}
+    <input type="hidden" name="session_date" value="{{ selected_date }}">
+    <label class="field week-field">Topic covered in this class
+      <select name="week" aria-label="Week and topic of this class">
+        {% for w in plan %}<option value="{{ w.week }}" {{ 'selected' if w.week == selected_week }}>Week {{ w.week }}: {{ w.topic.title if w.topic else 'no topic planned yet' }}{{ '' if w.materials else ' (no materials - cannot mark absences)' }}</option>{% endfor %}
+      </select></label>
+    <p class="muted small">Students marked absent get a message naming this topic and its materials.
+      {% if not plan[selected_week - 1].materials %}<strong>Week {{ selected_week }} has no {{ 'topic' if not plan[selected_week - 1].topic else 'material' }} yet, so you cannot mark anyone absent.</strong>
+      <a class="link" href="{{ url_for('instructor.course_topic', course_id=course.id, week=selected_week) }}">Add the topic and a material</a> first.{% endif %}</p>
+    <div class="scroll">
+      <table class="table">
+        <thead><tr><th>Student</th><th>Attendance</th></tr></thead>
+        <tbody>
+        {% for s in roster %}
+          <tr>
+            <td><strong>{{ s.name }}</strong><br><span class="muted small">{{ s.email }}</span></td>
+            <td>
+              <select name="attendance_{{ s.student_id }}" aria-label="Attendance for {{ s.name }}" required>
+                <option value="" {{ 'selected' if attendance_values.get(s.student_id) not in ('present', 'absent') }}>Choose status</option>
+                <option value="present" {{ 'selected' if attendance_values.get(s.student_id) == 'present' }}>Present</option>
+                <option value="absent" {{ 'selected' if attendance_values.get(s.student_id) == 'absent' }}>Absent</option>
+              </select>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <button class="button" type="submit">Save attendance</button>
+  </form>
+  {% else %}
+  <p class="muted">There are no enrolled students to record attendance for.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Attendance by student</h2><p class="muted">Most absences first. Absences above {{ config.ABSENCE_LIMIT_PCT }}% of the {{ config.SEMESTER_CLASSES }} semester classes mean a retake.</p></div>
+    <div class="filters">
+      <a href="{{ url_for('instructor.course_attendance', course_id=course.id) }}" class="{{ 'active' if not only_flagged }}">All</a>
+      <a href="{{ url_for('instructor.course_attendance', course_id=course.id, view='flagged') }}" class="{{ 'active' if only_flagged }}">Attendance concern</a>
+    </div>
+  </div>
+
+  <div class="scroll">
+  <table class="table matrix">
+    <thead>
+      <tr>
+        <th>Student</th>
+        <th>Attendance</th>
+        <th>Absent</th>
+        <th>Status</th>
+        {% for sess in sessions %}<th class="day" title="{{ sess.session_date|pretty_date }}">{{ sess.session_date|short_date }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+    {% for s in students %}
+      <tr>
+        <td><strong>{{ s.name }}</strong></td>
+        <td class="num">{{ pct(s.att.attendance_pct) }}</td>
+        <td class="num">{{ s.att.absent }} / {{ s.att.total }} ({{ pct(s.att.absence_pct) }})</td>
+        <td>{{ badge(s.att.status, s.att.label) }}</td>
+        {% for sess in sessions %}
+          {% set st = matrix.get((s.student_id, sess.id)) %}
+          <td class="day">
+            {% if st == 'present' %}<span class="dot dot-present" title="Present">P</span>
+            {% elif st == 'absent' %}<span class="dot dot-absent" title="Absent">A</span>
+            {% else %}<span class="dot dot-none" title="Not recorded">-</span>{% endif %}
+          </td>
+        {% endfor %}
+      </tr>
+    {% else %}
+      <tr><td colspan="{{ 4 + sessions|length }}" class="muted pad">No students match this filter.</td></tr>
+    {% endfor %}
+    </tbody>
+    {% if students and sessions %}
+    <tfoot>
+      <tr>
+        <td colspan="4">Present in class</td>
+        {% for sess in sessions %}<td class="day">{{ totals[sess.id] }}/{{ enrolled }}</td>{% endfor %}
+      </tr>
+    </tfoot>
+    {% endif %}
+  </table>
+  </div>
+</section>
+{% endblock %}

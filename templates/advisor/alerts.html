@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import alert_card, csrf %}
+{% block title %}Alerts | SPMS{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>High-risk alerts</h1>
+  <p class="muted">You are alerted when one of your assigned students reaches <strong>high risk</strong> (overall risk is the highest course risk, see the risk rules in the README).</p>
+</header>
+
+{% if data.active %}
+<section class="notice{{ '' if data.unread else ' notice-ok' }}">
+  <div>
+    <h2>{{ data.active|length }} student{{ 's are' if data.active|length != 1 else ' is' }} at high risk{% if data.unread %}, {{ data.unread }} new alert{{ 's' if data.unread != 1 }}{% endif %}</h2>
+    <p>An alert closes by itself when the student is no longer at high risk. Open a student to see the risk factors and plan support.</p>
+  </div>
+  {% if data.unread %}
+  <form method="post" action="{{ url_for('advisor.alerts_read') }}">{{ csrf() }}<button class="button" type="submit">Mark all as read</button></form>
+  {% endif %}
+</section>
+<div class="alert-list">
+  {% for a in data.active %}
+    {{ alert_card(a, url_for('advisor.alerts_read'), url_for('advisor.student_risk', student_id=a.student_id), 'See risk factors') }}
+  {% endfor %}
+</div>
+{% else %}
+<section class="notice notice-ok">
+  <div>
+    <h2>No high-risk students</h2>
+    <p>None of your assigned students currently meets the high-risk condition, so no alert has been created.</p>
+  </div>
+</section>
+{% endif %}
+
+{% if data.history %}
+<h2 class="section-title">Earlier alerts</h2>
+<p class="muted small">These students are no longer at high risk.</p>
+<div class="alert-list">
+  {% for a in data.history %}{{ alert_card(a, url_for('advisor.alerts_read'), url_for('advisor.student_risk', student_id=a.student_id), 'See risk factors') }}{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

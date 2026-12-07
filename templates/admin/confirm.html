@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}{{ title }} | Admin | SPMS{% endblock %}
+{% block content %}
+<a class="back" href="{{ back_url }}">Cancel and go back</a>
+<header class="page-head"><h1>{{ title }}</h1></header>
+
+<section class="panel form-card">
+  {% if blockers %}
+    <div class="notice"><div><h2>This cannot be deleted yet</h2><p>{{ blocked_text }}</p></div></div>
+    <ul class="impact">{% for label, url in blockers %}<li><a class="link" href="{{ url }}">{{ label }}</a></li>{% endfor %}</ul>
+    <div class="form-actions"><a class="button" href="{{ back_url }}">Back</a></div>
+  {% else %}
+    <p>{{ intro }}</p>
+    {% if items %}<ul class="impact">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul>
+    <p class="muted small">This cannot be undone.</p>{% endif %}
+    <form method="post" class="form-actions">
+      {{ csrf() }}
+      <button class="button button-danger" type="submit">{{ confirm_label }}</button>
+      <a class="button button-ghost" href="{{ back_url }}">Cancel</a>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

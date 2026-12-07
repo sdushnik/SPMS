@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}Support history | {{ student.name }} | SPMS{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('advisor.student_overview', student_id=student.id) }}">Back to {{ student.name }}</a>
+<header class="page-head">
+  <h1>Support history</h1>
+  <p class="muted">{{ student.name }} &middot; {{ student.email }}</p>
+  <p><a class="button button-ghost" href="{{ url_for('advisor.student_report', student_id=student.id) }}">Performance report</a></p>
+</header>
+
+<div class="two-col">
+<section class="panel form-card support-form">
+  <div class="panel-head"><div><h2>Record a support action</h2><p class="muted">Every field except the follow-up note is required.</p></div></div>
+  {% if errors %}<div class="alert alert-error"><p><strong>Nothing was saved.</strong></p><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <form method="post" action="{{ url_for('advisor.student_support', student_id=student.id) }}">
+    {{ csrf() }}
+    <label class="field">Type of support
+      <select name="action_type" required>
+        <option value="" disabled {{ 'selected' if not values.action_type }}>Choose a type</option>
+        {% for t in types %}<option value="{{ t }}" {{ 'selected' if values.action_type == t }}>{{ t }}</option>{% endfor %}
+      </select></label>
+    <label class="field">Date of the support
+      <input type="date" name="action_date" value="{{ values.action_date or today }}" max="{{ today }}" required></label>
+    <label class="field">What was done
+      <textarea name="details" rows="5" maxlength="{{ config.SUPPORT_DETAILS_MAX }}" required>{{ values.details or '' }}</textarea></label>
+    <label class="field">Follow-up <span class="muted small">(optional)</span>
+      <input name="follow_up" value="{{ values.follow_up or '' }}" maxlength="{{ config.SUPPORT_FOLLOWUP_MAX }}" placeholder="e.g. Meet again in two weeks" autocomplete="off"></label>
+    <div class="form-actions"><button class="button" type="submit">Save support action</button></div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><div><h2>Previous interventions</h2><p class="muted">{{ actions|length }} recorded, newest first</p></div></div>
+  {% for a in actions %}
+  <article class="timeline-item">
+    <div class="timeline-head"><strong>{{ a.action_type }}</strong><span class="muted small">{{ a.action_date.strftime('%d %b %Y') }}</span></div>
+    <p class="message-body">{{ a.details }}</p>
+    {% if a.follow_up %}<p class="small"><strong>Follow-up:</strong> {{ a.follow_up }}</p>{% endif %}
+    <p class="muted small">Recorded by {{ a.advisor_name or 'a former advisor' }} on {{ a.created_at|when }}</p>
+  </article>
+  {% else %}
+  <p class="muted pad">No support has been recorded for this student yet.</p>
+  {% endfor %}
+</section>
+</div>
+{% endblock %}

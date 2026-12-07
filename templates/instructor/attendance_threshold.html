@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct %}
+{% block title %}{{ course.course_name }} over absence limit | SPMS{% endblock %}
+{% block content %}
+{% set active = 'threshold' %}{% include 'instructor/_course_header.html' %}
+
+<section class="stats stats-4">
+  <article><span>Absence threshold</span><strong>{{ result.limit }}%</strong><small>Of {{ config.SEMESTER_CLASSES }} semester classes</small></article>
+  <article><span>Retake</span><strong>{{ result.rows|length }}</strong><small>More than {{ result.limit }}% absent</small></article>
+  <article><span>Close to threshold</span><strong>{{ result.close }}</strong><small>{{ config.ABSENCE_WARNING_PCT }}-{{ result.limit }}% absent</small></article>
+  <article><span>Students</span><strong>{{ result.total }}</strong><small>{{ result.no_records }} with no attendance records</small></article>
+</section>
+
+{% if result.rows %}
+<section class="notice">
+  <div>
+    <h2>{{ result.rows|length }} of {{ result.total }} student{{ 's' if result.total != 1 }} exceed the {{ result.limit }}% absence threshold</h2>
+    <p>These students must retake the course because of attendance. Most absences first.</p>
+  </div>
+</section>
+{% else %}
+<section class="notice notice-ok">
+  <div>
+    <h2>No students exceed the absence threshold</h2>
+    <p>Nobody in this course has missed more than {{ result.limit }}% of the {{ config.SEMESTER_CLASSES }} semester classes.{% if result.close %} {{ result.close }} student{{ 's are' if result.close != 1 else ' is' }} close to the limit; see the Attendance tab.{% endif %}</p>
+  </div>
+</section>
+{% endif %}
+
+{% if result.rows %}
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Students over the threshold</h2><p class="muted">A student exactly at {{ result.limit }}% is still allowed; one more absence puts them over.</p></div>
+  </div>
+  <div class="scroll">
+  <table class="table">
+    <thead>
+      <tr><th>Student</th><th>Absent</th><th>Absence rate</th><th>Over the limit by</th><th>Attendance</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for s in result.rows %}
+      <tr>
+        <td><a class="student-link" href="{{ url_for('instructor.student_trend', course_id=course.id, student_id=s.student_id) }}"><strong>{{ s.name }}</strong></a><br><span class="muted small">{{ s.email }}</span></td>
+        <td class="num">{{ s.att.absent }} of {{ s.att.total }} classes</td>
+        <td class="num">{{ pct(s.att.absence_pct, 1) }} {{ badge(s.att.status, s.att.label) }}</td>
+        <td class="num">{{ s.extra }} absence{{ 's' if s.extra != 1 }} <span class="muted small">(allowed {{ s.allowed }})</span></td>
+        <td class="num">{{ pct(s.att.attendance_pct) }}</td>
+        <td><a class="link" href="{{ url_for('instructor.course_messages', course_id=course.id, student_id=s.student_id, reason='attendance') }}">Send warning</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+<p class="muted small">Students with no attendance records yet are not listed. Exactly {{ result.limit }}% is still allowed; the next absence requires a retake.</p>
+{% endblock %}

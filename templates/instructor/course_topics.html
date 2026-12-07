@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge %}
+{% block title %}{{ course.course_name }} topics | SPMS{% endblock %}
+{% block content %}
+{% set active = 'topics' %}{% include 'instructor/_course_header.html' %}
+
+<section class="plan-status">
+  <div>
+    <h2>{{ planned }} of {{ config.SEMESTER_WEEKS }} weeks planned</h2>
+    <p class="muted">Add the topic and materials for each week. Students marked absent in the Attendance tab get a message with the topic they missed.</p>
+  </div>
+  <div class="plan-bar" role="img" aria-label="{{ planned }} of {{ config.SEMESTER_WEEKS }} weeks planned"><i style="width: {{ (planned * 100 / config.SEMESTER_WEEKS)|round|int }}%"></i></div>
+</section>
+
+<section class="panel">
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>Week</th><th>Topic</th><th>Materials</th><th>Classes held</th><th></th></tr></thead>
+    <tbody>
+    {% for w in plan %}
+      <tr>
+        <td><strong>{{ w.week }}</strong></td>
+        <td>{% if w.topic %}<strong>{{ w.topic.title }}</strong>{% if w.topic.description %}<br><span class="muted small">{{ w.topic.description|truncate(90) }}</span>{% endif %}
+            {% else %}<span class="muted">Not planned yet</span>{% endif %}</td>
+        <td>{% if w.materials %}{{ w.materials|length }}{% else %}<span class="badge badge-exceeded">Missing</span>{% endif %}</td>
+        <td class="muted small">{% for d in w.classes %}{{ d|short_date }}{{ ', ' if not loop.last }}{% else %}-{% endfor %}</td>
+        <td><a class="button {{ 'button-ghost ' if w.topic }}button-small" href="{{ url_for('instructor.course_topic', course_id=course.id, week=w.week) }}">{{ 'Edit' if w.topic else 'Add topic' }}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

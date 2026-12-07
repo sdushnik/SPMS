@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, csrf %}
+{% block title %}My messages | SPMS{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>My messages</h1>
+  <p class="muted">Warnings, support messages and missed-class notices from your instructors. Unlike the automatic Warnings page, these are written by a person.</p>
+</header>
+
+{% if messages %}
+<section class="notice{{ '' if unread else ' notice-ok' }}">
+  <div>
+    <h2>{{ messages|length }} message{{ 's' if messages|length != 1 }}{% if unread %}, {{ unread }} new{% endif %}</h2>
+    <p>New messages are listed first.</p>
+  </div>
+  {% if unread %}<form method="post" action="{{ url_for('student.messages_read') }}">{{ csrf() }}<button class="button" type="submit">Mark all as read</button></form>{% endif %}
+</section>
+<div class="alert-list">
+  {% for m in messages %}
+  <article class="alert-item {{ 'sev-critical' if m.category in ('warning', 'absence') }}{{ ' is-read' if m.read_at }}">
+    <div>
+      <h3>{{ m.subject }}</h3>
+      <p class="message-body">{{ m.body }}</p>
+      {% if m.category == 'absence' %}
+        {% if m.topic_title %}
+        <p><strong>Week {{ m.week }} topic: {{ m.topic_title }}</strong></p>
+        {% if m.topic_description %}<p class="message-body">{{ m.topic_description }}</p>{% endif %}
+        {% if m.materials %}<p><strong>Materials:</strong></p><ul>
+          {% for mt in m.materials %}<li>{% if mt.url %}<a class="link" href="{{ mt.url }}" target="_blank" rel="noopener noreferrer">{{ mt.title }}</a>{% else %}<a class="link" href="{{ url_for('student.material_download', material_id=mt.id) }}">{{ mt.title }}</a> <span class="muted small">({{ mt.original_name }})</span>{% endif %}</li>{% endfor %}
+        </ul>{% else %}<p class="muted small">No materials have been attached yet.</p>{% endif %}
+        {% endif %}
+        {% if m.course_id %}<p><a class="link" href="{{ url_for('student.topics', course_id=m.course_id) }}">See all weekly topics</a></p>{% endif %}
+      {% endif %}
+      <div class="alert-meta">
+        <span class="badge badge-{{ 'exceeded' if m.category in ('warning', 'absence') else 'ontrack' }}">{{ config.MESSAGE_LABELS[m.category] }}</span>
+        <span>From {{ m.sender_name or 'a former instructor' }}</span>
+        {% if m.course_code %}<span>{{ m.course_code }}</span>{% endif %}
+        <span>{{ m.delivered_at|when }}</span>
+      </div>
+    </div>
+    <div class="alert-side">
+      {% if not m.read_at %}<span class="badge badge-new">New</span>
+      <form method="post" action="{{ url_for('student.messages_read') }}">{{ csrf() }}<input type="hidden" name="message_id" value="{{ m.id }}"><button class="button button-ghost button-small" type="submit">Mark as read</button></form>
+      {% else %}<span class="muted small">Read</span>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="notice notice-ok">
+  <div><h2>No messages</h2><p>When an instructor sends you a warning or support message, it appears here.</p></div>
+</section>
+{% endif %}
+{% endblock %}

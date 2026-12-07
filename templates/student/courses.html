@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct %}
+{% block title %}My courses | SPMS{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>My courses</h1>
+  <p class="muted">Your current result and attendance in each enrolled course.</p>
+</header>
+
+<div class="card-grid">
+{% for c in courses %}
+  <article class="card">
+    <div class="card-top">
+      <div>
+        <p class="code">{{ c.course_code }}</p>
+        <h2>{{ c.course_name }}</h2>
+        <p class="muted small">{{ c.instructor or 'Instructor not assigned' }}</p>
+      </div>
+      {{ badge(c.band[0], c.band[1]) }}
+    </div>
+    <div class="big">{{ pct(c.grade) }}</div>
+    <div class="bar"><i style="width: {{ c.grade or 0 }}%"></i></div>
+    <p class="line">
+      Attendance
+      <strong>{% if c.att.held %}{{ pct(c.att.attendance_pct) }}{% else %}Unavailable{% endif %}</strong>
+      {% if c.att.held %}{{ badge(c.att.status, c.att.label) }}{% endif %}
+    </p>
+    <a class="link" href="{{ url_for('student.attendance_detail', course_id=c.course_id) }}">See class-by-class attendance</a><br>
+    <a class="link" href="{{ url_for('student.topics', course_id=c.course_id) }}">Weekly topics and materials</a>
+  </article>
+{% else %}
+  <div class="alert">Course performance data is unavailable.</div>
+{% endfor %}
+</div>
+{% endblock %}

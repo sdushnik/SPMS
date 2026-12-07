@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct, pts %}
+{% block title %}My trends | SPMS{% endblock %}
+
+{# One course = one row: where you started, where you are now, and the direction between them #}
+{% macro trend_row(c) -%}
+{% set t = c.trend %}
+<details class="trend-row trend-{{ t.status }}">
+  <summary>
+    <span class="trend-icon" aria-hidden="true">{{ {'up': '↑', 'down': '↓', 'flat': '→', 'none': '·'}[t.status] }}</span>
+    <span class="trend-name">
+      <strong>{{ c.course_name }}</strong>
+      <span class="muted small">{{ c.course_code }}</span>
+    </span>
+
+    {% if t.status != 'none' %}
+    <span class="trend-visual">
+      <span class="dumb" role="img" aria-label="Early average {{ '%.0f'|format(t.early) }}%, recent average {{ '%.0f'|format(t.recent) }}%">
+        <span class="dumb-pass" style="left: {{ config.GRADE_ON_TRACK }}%"></span>
+        <span class="dumb-link dumb-{{ t.status }}" style="left: {{ [t.early, t.recent]|min }}%; width: {{ (t.early - t.recent)|abs }}%"></span>
+        <span class="dumb-dot dumb-start" style="left: {{ t.early }}%"></span>
+        <span class="dumb-dot dumb-end dumb-{{ t.status }}" style="left: {{ t.recent }}%"></span>
+      </span>
+      <span class="dumb-legend">
+        <span>Before <strong>{{ pct(t.early) }}</strong></span>
+        <span>Now <strong>{{ pct(t.recent) }}</strong></span>
+      </span>
+    </span>
+    <span class="trend-change trend-change-{{ t.status }}">
+      <strong>{{ '0 pts' if t.change|round|int == 0 else pts(t.change) }}</strong>
+      <span>{{ t.label }}</span>
+    </span>
+    {% else %}
+    <span class="trend-visual trend-empty">
+      {% if c.results %}Only {{ c.results|length }} result{{ 's' if c.results|length > 1 }} so far. A trend needs at least {{ config.TREND_MIN_RESULTS }}.
+      {% else %}No graded results yet, so there is no trend to show.{% endif %}
+    </span>
+    <span class="trend-change trend-change-none"><span>No trend yet</span></span>
+    {% endif %}
+  </summary>
+
+  {% if c.results %}
+  <div class="trend-detail">
+    {% if t.status != 'none' %}
+      {{ line_chart(c.results|map(attribute='score')|list, status=t.status, small=True) }}
+    {% endif %}
+    <ul class="result-list">
+      {% for r in c.results %}
+      <li><span>{{ r.assessment }} <span class="muted small">{{ r.assessed_on|short_date }}</span></span><strong>{{ pct(r.score) }}</strong></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</details>
+{%- endmacro %}
+
+{% block content %}
+<header class="page-head">
+  <h1>My trends</h1>
+  <p class="muted">Is each course getting better or worse? Courses that need the most attention come first. Click a course to see its results.</p>
+</header>
+
+{% if courses %}
+<ul class="trend-summary" aria-label="Summary">
+  <li class="ts-down"><strong>{{ courses|selectattr('trend.status', 'equalto', 'down')|list|length }}</strong> declining</li>
+  <li class="ts-flat"><strong>{{ courses|selectattr('trend.status', 'equalto', 'flat')|list|length }}</strong> steady</li>
+  <li class="ts-up"><strong>{{ courses|selectattr('trend.status', 'equalto', 'up')|list|length }}</strong> improving</li>
+  {% set nodata = courses|selectattr('trend.status', 'equalto', 'none')|list|length %}
+  {% if nodata %}<li class="ts-none"><strong>{{ nodata }}</strong> not enough data</li>{% endif %}
+</ul>
+
+{% if declining %}
+<section class="notice">
+  <div>
+    <h2>{{ declining|length }} course{{ 's' if declining|length > 1 }} declining</h2>
+    <p>{% for c in declining %}{{ c.course_name }} ({{ pts(c.trend.change) }}){% if not loop.last %}, {% endif %}{% endfor %}.
+       Consider spending more time on {{ 'these courses' if declining|length > 1 else 'this course' }}.</p>
+  </div>
+</section>
+{% endif %}
+
+<div class="panel trend-panel">
+  <div class="trend-key" aria-hidden="true">
+    <span><i class="key-dot key-start"></i> Before (early results)</span>
+    <span><i class="key-dot key-end"></i> Now (latest results)</span>
+    <span><i class="key-pass"></i> {{ config.GRADE_ON_TRACK }}% on-track level</span>
+  </div>
+  {% for c in courses %}{{ trend_row(c) }}{% endfor %}
+</div>
+{% else %}
+<div class="alert">Course trend data is unavailable.</div>
+{% endif %}
+{% endblock %}

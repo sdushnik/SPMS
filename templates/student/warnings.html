@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import alert_card, csrf %}
+{% block title %}My warnings | SPMS{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>My warnings</h1>
+  <p class="muted">
+    A grade below {{ config.GRADE_CRITICAL }}% is critical; {{ config.GRADE_CRITICAL }}% to {{ config.GRADE_SUPPORT - 1 }}% is medium.
+    Absences from {{ config.ABSENCE_WARNING_PCT }}% to {{ config.ABSENCE_LIMIT_PCT }}% are a close-to-limit warning;
+    above {{ config.ABSENCE_LIMIT_PCT }}% requires a retake.
+  </p>
+</header>
+
+{% if data.active %}
+<section class="notice{{ '' if data.unread else ' notice-ok' }}">
+  <div>
+    <h2>{{ data.active|length }} active warning{{ 's' if data.active|length != 1 }}{% if data.unread %}, {{ data.unread }} new{% endif %}</h2>
+    <p>Critical warnings are listed first. A warning disappears from this list by itself once the situation is fixed.</p>
+  </div>
+  {% if data.unread %}
+  <form method="post" action="{{ url_for('student.warnings_read') }}">{{ csrf() }}<button class="button" type="submit">Mark all as read</button></form>
+  {% endif %}
+</section>
+
+<div class="alert-list">
+  {% for a in data.active %}
+    {{ alert_card(a, url_for('student.warnings_read'),
+                  url_for('student.attendance_detail', course_id=a.course_id) if a.code.startswith('absence') else url_for('student.courses'),
+                  'See attendance' if a.code.startswith('absence') else 'See my courses') }}
+  {% endfor %}
+</div>
+{% else %}
+<section class="notice notice-ok">
+  <div>
+    <h2>No warnings right now</h2>
+    <p>Your grades and attendance are within the limits in every course. A warning appears here as soon as that changes.</p>
+  </div>
+</section>
+{% endif %}
+
+{% if data.history %}
+<h2 class="section-title">Earlier warnings</h2>
+<p class="muted small">These situations have improved, so the warnings are closed.</p>
+<div class="alert-list">
+  {% for a in data.history %}{{ alert_card(a, url_for('student.warnings_read')) }}{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

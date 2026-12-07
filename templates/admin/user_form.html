@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}{{ 'Edit' if user else 'Add' }} user | Admin | SPMS{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('admin.users') }}">All users</a>
+<header class="page-head">
+  <h1>{{ 'Edit ' ~ user.name if user else 'Add user' }}</h1>
+  <p class="muted">{% if user %}{{ user.role }} account. The role cannot be changed.{% else %}Create an account and give it a first password.{% endif %}</p>
+</header>
+
+<form method="post" class="panel form-card">
+  {{ csrf() }}
+  {% if errors %}<div class="alert alert-error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+  <label class="field">Full name
+    <input name="name" value="{{ values.name or '' }}" required autocomplete="off"></label>
+  <label class="field">E-mail
+    <input name="email" type="email" value="{{ values.email or '' }}" required autocomplete="off"></label>
+
+  {% if not user %}
+  <label class="field">Role
+    <select name="role" id="role" required>
+      <option value="" disabled {{ 'selected' if not values.role }}>Choose a role</option>
+      {% for r in ['Student', 'Instructor', 'Academic Advisor'] %}
+      <option value="{{ r }}" {{ 'selected' if values.role == r }}>{{ r }}</option>{% endfor %}
+    </select></label>
+  {% endif %}
+
+  {% if not user or user.role == 'Student' %}
+  <label class="field">Advisor <span class="muted small">(students only, optional)</span>
+    <select name="advisor_id">
+      <option value="">No advisor</option>
+      {% for a in advisors %}<option value="{{ a.id }}" {{ 'selected' if values.advisor_id|string == a.id|string }}>{{ a.name }}</option>{% endfor %}
+    </select></label>
+  {% endif %}
+
+  <label class="field">{{ 'New password' if user else 'Password' }}
+    {% if user %}<span class="muted small">Leave empty to keep the current password.</span>{% endif %}
+    <input name="password" type="text" autocomplete="off" {{ '' if user else 'required' }} minlength="6" placeholder="At least 6 characters"></label>
+
+  <div class="form-actions">
+    <button class="button" type="submit">{{ 'Save changes' if user else 'Add user' }}</button>
+    <a class="button button-ghost" href="{{ url_for('admin.users') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

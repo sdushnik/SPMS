@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pct %}
+{% block title %}My courses | SPMS{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>My courses</h1>
+  <p class="muted">Courses you teach. Open one to monitor student performance and attendance.</p>
+</header>
+
+<div class="card-grid">
+{% for item in cards %}
+  {% set c = item.course %}{% set s = item.summary %}
+  <article class="card">
+    <div class="card-top">
+      <div><p class="code">{{ c.course_code }}</p><h2>{{ c.course_name }}</h2></div>
+    </div>
+    <dl class="facts">
+      <div><dt>Students</dt><dd>{{ s.count }}</dd></div>
+      <div><dt>Average grade</dt><dd>{{ pct(s.avg_grade, 1) }}</dd></div>
+      <div><dt>Attendance</dt><dd>{{ pct(s.avg_attendance.attendance_pct, 1) }}</dd></div>
+    </dl>
+    <p class="line">
+      {% if s.needs_support %}{{ badge('support', s.needs_support ~ ' need support') }}{% endif %}
+      {% if s.exceeded %}{{ badge('exceeded', s.exceeded ~ ' over absence limit') }}{% endif %}
+      {% if item.at_risk %}{{ badge('high', item.at_risk ~ ' at risk') }}{% endif %}
+      {% if not s.needs_support and not s.exceeded and not item.at_risk %}{{ badge('ok', 'No students flagged') }}{% endif %}
+    </p>
+    <div class="actions">
+      <a class="button" href="{{ url_for('instructor.course_students', course_id=c.id) }}">Students</a>
+      <a class="button button-ghost" href="{{ url_for('instructor.course_topics', course_id=c.id) }}">Course content</a>
+    </div>
+  </article>
+{% else %}
+  <div class="alert">You are not assigned to any course yet.</div>
+{% endfor %}
+</div>
+{% endblock %}

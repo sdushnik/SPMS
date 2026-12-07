@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge %}
+{% block title %}Users | Admin | SPMS{% endblock %}
+{% block content %}
+{% set active = 'users' %}{% include 'admin/_header.html' %}
+{% set roles = {'Admin': ('none', 'Admin'), 'Student': ('ontrack', 'Student'), 'Instructor': ('ok', 'Instructor'), 'Academic Advisor': ('support', 'Advisor')} %}
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Users</h2><p class="muted">{{ users|length }} shown</p></div>
+    <div class="filters">
+      <a href="{{ url_for('admin.users') }}" class="{{ 'active' if role_key == 'all' }}">All</a>
+      <a href="{{ url_for('admin.users', role='students') }}" class="{{ 'active' if role_key == 'students' }}">Students</a>
+      <a href="{{ url_for('admin.users', role='instructors') }}" class="{{ 'active' if role_key == 'instructors' }}">Instructors</a>
+      <a href="{{ url_for('admin.users', role='advisors') }}" class="{{ 'active' if role_key == 'advisors' }}">Advisors</a>
+      <a class="button" href="{{ url_for('admin.user_new') }}">Add user</a>
+    </div>
+  </div>
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Role</th><th>Details</th><th class="actions-col">Actions</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr>
+        <td><strong>{{ u.name }}</strong><br><span class="muted small">{{ u.email }}</span></td>
+        <td>{{ badge(*roles[u.role]) }}</td>
+        <td class="muted">
+          {% if u.role == 'Student' %}{{ u.enrolled_count }} course{{ 's' if u.enrolled_count != 1 }} &middot; Advisor: {{ u.advisor_name or 'none' }}
+          {% elif u.role == 'Instructor' %}Teaches {{ u.course_count }} course{{ 's' if u.course_count != 1 }}
+          {% elif u.role == 'Academic Advisor' %}{{ u.advisee_count }} student{{ 's' if u.advisee_count != 1 }}
+          {% else %}Fixed account{% endif %}
+        </td>
+        <td class="actions-col">
+          <a class="link" href="{{ url_for('admin.user_edit', user_id=u.id) }}">Edit</a>
+          {% if u.role != 'Admin' %}<a class="link link-danger" href="{{ url_for('admin.user_delete', user_id=u.id) }}">Delete</a>{% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="muted pad">No users match this filter.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

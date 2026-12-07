@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, pct %}
+{% block title %}Enrollments | Admin | SPMS{% endblock %}
+{% block content %}
+{% set active = 'enrollments' %}{% include 'admin/_header.html' %}
+
+<section class="panel">
+  <div class="panel-head"><div><h2>Enroll a student</h2><p class="muted">Choose a student and the course to add them to.</p></div></div>
+  <form method="post" action="{{ url_for('admin.enrollment_new') }}" class="inline-form form-row">
+    {{ csrf() }}
+    <select name="student_id" required aria-label="Student">
+      <option value="" disabled selected>Student</option>
+      {% for s in students %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+    </select>
+    <select name="course_id" required aria-label="Course">
+      <option value="" disabled {{ 'selected' if not course_id }}>Course</option>
+      {% for c in courses %}<option value="{{ c.id }}" {{ 'selected' if course_id == c.id }}>{{ c.course_code }} {{ c.course_name }}</option>{% endfor %}
+    </select>
+    <button class="button" type="submit">Enroll</button>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Enrollments</h2><p class="muted">{{ enrollments|length }} shown</p></div>
+    <form method="get" class="inline-form">
+      <select name="course" aria-label="Filter by course" onchange="this.form.submit()">
+        <option value="">All courses</option>
+        {% for c in courses %}<option value="{{ c.id }}" {{ 'selected' if course_id == c.id }}>{{ c.course_code }} {{ c.course_name }}</option>{% endfor %}
+      </select>
+      <noscript><button class="button button-ghost button-small" type="submit">Filter</button></noscript>
+    </form>
+  </div>
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>Student</th><th>Course</th><th>Grade</th><th>Attendance records</th><th class="actions-col">Actions</th></tr></thead>
+    <tbody>
+    {% for e in enrollments %}
+      <tr>
+        <td><strong>{{ e.student }}</strong><br><span class="muted small">{{ e.email }}</span></td>
+        <td>{{ e.course_name }}<br><span class="muted small">{{ e.course_code }}</span></td>
+        <td class="num">{{ pct(e.grade) }}</td>
+        <td class="num">{{ e.att_records }}</td>
+        <td class="actions-col"><a class="link link-danger" href="{{ url_for('admin.enrollment_delete', enrollment_id=e.id) }}">Unenroll</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted pad">No enrollments to show.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

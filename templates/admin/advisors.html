@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, csrf %}
+{% block title %}Advisor assignments | Admin | SPMS{% endblock %}
+{% block content %}
+{% set active = 'advisors' %}{% include 'admin/_header.html' %}
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Advisor assignments</h2><p class="muted">Each student has one advisor. Students without one are listed first.</p></div>
+  </div>
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>Student</th><th>Status</th><th>Advisor</th></tr></thead>
+    <tbody>
+    {% for s in students %}
+      <tr>
+        <td><strong>{{ s.name }}</strong><br><span class="muted small">{{ s.email }}</span></td>
+        <td>{% if s.advisor_id %}{{ badge('ok', 'Assigned') }}{% else %}{{ badge('support', 'No advisor') }}{% endif %}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin.assign_advisor', student_id=s.id) }}" class="inline-form">
+            {{ csrf() }}
+            <select name="advisor_id" aria-label="Advisor for {{ s.name }}">
+              <option value="">No advisor</option>
+              {% for a in advisors %}<option value="{{ a.id }}" {{ 'selected' if s.advisor_id == a.id }}>{{ a.name }}</option>{% endfor %}
+            </select>
+            <button class="button button-ghost button-small" type="submit">Save</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="3" class="muted pad">There are no students yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.course_name }} marks | SPMS{% endblock %}
+{% block content %}
+{% from '_macros.html' import csrf %}
+{% set active = 'marks' %}{% include 'instructor/_course_header.html' %}
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Grading plan</h2></div>
+  </div>
+  <div class="plan-grid">
+    {% for p in plan.periods %}
+    <div class="plan-card{{ ' plan-over' if p.over else ' plan-full' if p.free <= 0 }}">
+      <div class="plan-head"><strong>{{ p.label }}</strong><span>{{ '%g'|format(p.used) }}% of {{ '%g'|format(p.cap) }}% planned</span></div>
+      <div class="fc-split" role="img" aria-label="{{ p.label }}: {{ '%g'|format(p.used) }} of {{ '%g'|format(p.cap) }} percent used"><i style="width: {{ ([p.used * 100 / p.cap, 100]|min)|round|int }}%"></i></div>
+      <p class="muted small">{% if p.over %}Over the limit by {{ '%g'|format(p.used - p.cap) }}%: lower an assessment below.{% elif p.free > 0 %}{{ '%g'|format(p.free) }}% still free for more assessments.{% else %}Complete: all {{ '%g'|format(p.cap) }}% is planned.{% endif %}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Record assessment marks</h2><p class="muted">Choose Prefinal or Final, then enter an assessment name, date, maximum score and its weight in the course grade. Add as many assessments as you need. Leave a student's mark blank if it does not apply.</p></div>
+  </div>
+  {% for error in errors %}<div class="alert">{{ error }}</div>{% endfor %}
+  <form method="post" class="marks-form">
+    {{ csrf() }}
+    {% if edit_assessed_on and edit_assessment %}
+      <input type="hidden" name="edit_assessed_on" value="{{ edit_assessed_on }}">
+      <input type="hidden" name="edit_assessment" value="{{ edit_assessment }}">
+      <div class="notice"><strong>Editing saved assessment:</strong> changing a mark updates the existing entry; leaving a mark blank removes that student's result.</div>
+    {% endif %}
+    <div class="marks-fields">
+      <label class="field">Part of the grade
+        <select name="period" data-period>
+          {% for p in plan.periods %}<option value="{{ p.key }}" data-free="{{ '%g'|format(p.free) }}" {{ 'selected' if p.key == period }}>{{ p.label }} ({{ '%g'|format(p.cap) }}%)</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field">Assessment name
+        <input name="assessment" value="{{ assessment }}" maxlength="100" list="assessment-types" placeholder="e.g. Quiz 1" required>
+        <datalist id="assessment-types">{% for t in assessment_types %}<option value="{{ t }}">{% endfor %}</datalist>
+      </label>
+      <label class="field">Assessment date
+        <input name="assessed_on" type="date" value="{{ assessed_on }}" required>
+      </label>
+      <label class="field">Maximum score
+        <input name="max_score" type="number" min="0.01" max="1000" step="0.01" value="{{ max_score }}" required>
+      </label>
+      <label class="field">Course weight
+        <input name="weight_pct" type="number" min="0.01" max="100" step="0.01" value="{{ weight_pct }}" required>
+        <span class="muted small">Percentage of the whole course grade (not of the {{ 'part' }}). Free: <span data-free-out>{% for p in plan.periods if p.key == period %}{{ '%g'|format(p.free) }}{% endfor %}</span>%</span>
+      </label>
+    </div>
+    <div class="scroll">
+      <table class="table">
+        <thead><tr><th>Student</th><th>Mark out of {{ max_score }}</th></tr></thead>
+        <tbody>
+        {% for s in students %}
+          <tr>
+            <td><strong>{{ s.name }}</strong><br><span class="muted small">{{ s.email }}</span></td>
+            <td><input class="mark-input" name="score_{{ s.student_id }}" type="number" min="0" max="{{ max_score }}" step="0.01" value="{{ score_values.get(s.student_id, '') }}" aria-label="Mark for {{ s.name }}"></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="2" class="muted pad">There are no students enrolled in this course.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if students %}<button class="button" type="submit">Save marks</button>{% endif %}
+    <p class="muted small">Course grade = sum(normalized assessment percentage x assessment weight) / sum of recorded assessment weights. Prefinal 60% + Final 40% add up to 100% and never more.</p>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><div><h2>Assessment history</h2><p class="muted">Saved marks for students in this course.</p></div></div>
+  <div class="scroll">
+    <table class="table">
+      <thead><tr><th>Date</th><th>Assessment</th><th>Part</th><th>Weight</th><th>Student marks</th><th></th></tr></thead>
+      <tbody>
+      {% for result in history %}
+        <tr>
+          <td>{{ result.assessed_on }}</td>
+          <td>{{ result.assessment }}</td>
+          <td>{% for p in periods if p.key == result.period %}{{ p.label }}{% endfor %}</td>
+          <td>{{ '%.2f'|format(result.weight_pct) }}%</td>
+          <td>
+            {% for mark in result.marks %}
+              <div><strong>{{ mark.name }}</strong>: {{ '%.2f'|format(mark.score) }} / {{ '%.2f'|format(result.max_score) }}</div>
+            {% endfor %}
+          </td>
+          <td class="actions-col">
+            <a class="button button-ghost button-small" href="{{ url_for('instructor.course_marks', course_id=course.id, edit_assessed_on=result.assessed_on, edit_assessment=result.assessment) }}">Edit</a>
+            <form method="post" action="{{ url_for('instructor.delete_marks', course_id=course.id) }}" class="inline-delete" data-confirm-title="Delete assessment?" data-confirm="{{ result.assessment }} and all its marks will be removed. Course grades will be recalculated." data-confirm-label="Delete">
+              {{ csrf() }}
+              <input type="hidden" name="assessment" value="{{ result.assessment }}">
+              <input type="hidden" name="assessed_on" value="{{ result.assessed_on }}">
+              <button class="button button-danger button-small" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted pad">No marks have been recorded yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

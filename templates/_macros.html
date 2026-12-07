@@ -1,0 +1,125 @@
+{# Small reusable pieces used across pages #}
+{% macro badge(status, label) -%}
+<span class="badge badge-{{ status }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro pct(value, digits=0) -%}
+{%- if value is none -%}N/A{%- elif digits == 0 -%}{{ '%.0f'|format(value) }}%{%- else -%}{{ '%.1f'|format(value) }}%{%- endif -%}
+{%- endmacro %}
+
+{# Bar showing how much of the allowed absences has been used #}
+{% macro absence_bar(att) -%}
+<div class="meter" role="img" aria-label="{{ att.absent }} absences, {{ att.allowed }} allowed per semester ({{ config.ABSENCE_LIMIT_PCT }}%)">
+  <i class="meter-{{ att.status }}" style="width: {{ att.limit_used|round(0)|int if att.limit_used is defined else 0 }}%"></i>
+</div>
+{%- endmacro %}
+
+{# Signed change in points, e.g. "+6 pts" #}
+{% macro pts(value) -%}
+{%- if value is none -%}N/A{%- else -%}{{ '%+.0f'|format(value) }} pts{%- endif -%}
+{%- endmacro %}
+
+{# One alert card, shared by the student warnings and advisor alerts pages #}
+{% macro alert_card(a, read_url, view_url=None, view_label='') -%}
+<article class="alert-item sev-{{ a.severity }}{{ ' is-read' if a.read_at and not a.resolved_at }}{{ ' resolved' if a.resolved_at }}">
+  <div>
+    <h3>{{ a.title }}</h3>
+    <p>{{ a.message }}</p>
+    <div class="alert-meta">
+      {% if a.resolved_at %}<span class="badge badge-ok">Resolved {{ a.resolved_at|when }}</span>{% else %}
+      <span class="badge badge-{{ 'exceeded' if a.severity == 'critical' else 'warning' }}">{{ 'Critical' if a.severity == 'critical' else 'Early warning' }}</span>{% endif %}
+      {% if a.course_code %}<span>{{ a.course_code }}</span>{% endif %}
+      <span>Raised {{ a.created_at|when }}</span>
+    </div>
+  </div>
+  <div class="alert-side">
+    {% if not a.resolved_at %}
+      {% if not a.read_at %}<span class="badge badge-new">New</span>
+      <form method="post" action="{{ read_url }}">{{ csrf() }}<input type="hidden" name="alert_id" value="{{ a.id }}"><button class="button button-ghost button-small" type="submit">Mark as read</button></form>
+      {% else %}<span class="muted small">Read</span>{% endif %}
+    {% endif %}
+    {% if view_url %}<a class="link" href="{{ view_url }}">{{ view_label }}</a>{% endif %}
+  </div>
+</article>
+{%- endmacro %}
+
+{# Hidden anti-forgery field required by every admin form #}
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{# Chance as a percentage that never claims certainty: "99%+" and "under 1%" #}
+{% macro chance(p) -%}
+{%- if p is none -%}N/A{%- elif p > 0.99 -%}99%+{%- elif p < 0.01 -%}under 1%{%- else -%}{{ (p * 100)|round|int }}%{%- endif -%}
+{%- endmacro %}
+
+{# Colour state of a target row (secured / likely / possible / unlikely / impossible / done) #}
+{% macro target_badge(t) -%}
+{%- set label = {'secured': 'Already secured', 'likely': 'Likely', 'possible': 'Possible', 'unlikely': 'Unlikely', 'impossible': 'Out of reach', 'done': ('Reached' if t.reached else 'Not reached')}[t.state] -%}
+{%- set kind = {'secured': 'ok', 'likely': 'ok', 'possible': 'warning', 'unlikely': 'exceeded', 'impossible': 'exceeded', 'done': ('ok' if t.reached else 'exceeded')}[t.state] -%}
+<span class="badge badge-{{ kind }}">{{ label }}</span>
+{%- endmacro %}
+
+{# One table cell for a grading period: expected result and the chance of being on track in it #}
+{% macro period_cell(p) -%}
+{%- if p.available and p.complete -%}
+<strong>{{ pct(p.result.mean) }}</strong><br><span class="muted small period-mini">graded: {{ '%.0f'|format(p.points) }}/{{ '%g'|format(p.cap) }} pts</span>
+{%- elif p.available -%}
+{%- set ontrack = p.targets|selectattr('threshold', 'equalto', config.GRADE_ON_TRACK)|first -%}
+<strong>{{ pct(p.result.mean) }}</strong><br><span class="muted small period-mini">{{ '%.0f'|format(p.recorded) }}/{{ '%g'|format(p.cap) }}% graded</span>
+{%- if ontrack %}<span class="muted small period-mini">on track: {{ chance(ontrack.chance) }}</span>{% endif -%}
+{%- else -%}<span class="muted">&ndash;</span>{%- endif -%}
+{%- endmacro %}
+
+{# Prefinal / final cards: what is graded, what to expect, and the chance of each target per period #}
+{% macro period_cards(periods) -%}
+<div class="period-grid">
+{% for p in periods %}
+  <article class="period-card">
+    <h3>{{ p.label }} <span class="muted small">{{ '%g'|format(p.cap) }}% of the course grade</span></h3>
+    <p class="muted small">{{ '%.1f'|format(p.points) }} of {{ '%g'|format(p.cap) }} points earned &middot; {{ '%.0f'|format(p.recorded) }}% graded, {{ '%.0f'|format(p.remaining) }}% still to come</p>
+    <div class="fc-split" role="img" aria-label="{{ p.label }}: {{ '%.0f'|format(p.recorded) }} of {{ '%g'|format(p.cap) }} percent graded"><i style="width: {{ (p.recorded * 100 / p.cap)|round|int }}%"></i></div>
+    {% if p.available and p.complete %}
+      <p class="period-big">{{ pct(p.result.mean) }} {{ badge(p.result.band[0], p.result.band[1]) }}</p>
+      <p class="muted small">Everything in this part is graded: this is your {{ p.label|lower }} result.</p>
+    {% elif p.available %}
+      <p class="period-big">{{ pct(p.result.mean) }} {{ badge(p.result.band[0], p.result.band[1]) }}</p>
+      <p class="muted small">Expected {{ p.label|lower }} result, likely {{ pct(p.result.low) }} to {{ pct(p.result.high) }}.</p>
+    {% else %}
+      <p class="muted">No forecast for this part yet.</p>
+    {% endif %}
+    {% if p.assessments %}
+    <ul class="period-items">{% for r in p.assessments %}<li><span>{{ r.assessment }} ({{ '%g'|format(r.weight) }}%)</span><span>{{ '%.0f'|format(r.score) }}%</span></li>{% endfor %}</ul>
+    {% endif %}
+    {% if p.targets %}
+    <div class="scroll"><table class="table">
+      <thead><tr><th>Target for this part</th><th>Score needed on the rest</th><th>Chance</th></tr></thead>
+      <tbody>
+      {% for t in p.targets %}
+        <tr><td>{{ t.name }} <span class="muted small">({{ t.threshold }}%+)</span></td>
+          <td class="num">{% if t.state == 'done' %}&ndash;{% elif t.state == 'secured' %}any score{% elif t.state == 'impossible' %}over 100%{% else %}{{ '%.0f'|format(t.need) }}%{% endif %}</td>
+          <td>{% if t.state == 'done' %}{{ target_badge(t) }}{% else %}{{ chance(t.chance) }}{% endif %}</td></tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% endif %}
+  </article>
+{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro forecast_note() -%}
+{% set info = forecast_model_info() %}
+<section class="panel fc-note">
+  <h2>How the forecast works</h2>
+  <p class="muted small">Your final grade is made of work that is already graded and work still to come. The part that is graded is known exactly.
+    For the part still to come, a small machine-learning model (ridge regression) estimates your average score from your grade so far, your latest results,
+    the direction and steadiness of your results, your absences and the level of your class. The estimate and a likely range (80% of similar students land inside it) are then
+    weighted with your posted grade, using the same rule as your course grade. The course grade has two parts, the prefinal and the final;
+    the forecast shows each part on its own (as a percentage of that part) and the whole course, so you can see your chances for both.</p>
+  <p class="muted small"><strong>What do I need</strong> is exact arithmetic and does not use the model. The <strong>what-if</strong> shows the final grade for a score you choose, and what the model expects if you miss more classes.
+    A forecast is an estimate for planning. It does not change any grade, and exams are hard to predict.</p>
+  {% if info %}<p class="muted small">Trained on {{ info.trained_on }}. On held-out data its average error is {{ info.metrics.mae }} points
+    (guessing &ldquo;same as the grade so far&rdquo; gives {{ info.metrics.baseline_mae_grade_so_far }}), and the likely range contains the real score {{ (info.metrics.interval80_coverage * 100)|round|int }}% of the time.
+    The training data is simulated, so treat these numbers as a demonstration, not as proof for real students.</p>{% endif %}
+</section>
+{%- endmacro %}
