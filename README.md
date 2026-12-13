@@ -127,8 +127,8 @@ aigerim.zhunusova, timur.abdrakhmanov, saltanat.nurpeisova (all `@sdu.edu.kz`).
 - Absence % = absences / 15 semester classes, calculated from per-class records (not a stored number).
   Attendance % = 100 - absence %. The pages also show how many classes have been held so far and how many
   more absences the student can afford.
-- Performance bands (instructor view): 85+ Excellent, 70-84 On track, 60-69 Needs support, 40-59 Medium, below 40 Critical.
-  "Need support" = Needs support + Critical + Retake (grades below 70%; Medium is 40-59%, Critical is below `GRADE_CRITICAL`, 40%).
+- Performance bands (instructor view): 85+ Excellent, 70-84 On track, 60-69 Needs support, 40-59 Weak, below 40 Critical.
+  "Need support" = Needs support + Critical + Retake (grades below 70%; Weak is 40-59%, Critical is below `GRADE_CRITICAL`, 40%).
 - **Performance trend:** each course has 5 graded assessments. Trend = average of the latest 2 results minus
   average of the earliest 2. A change of +3 points or more is *Improving*, -3 or less is *Declining*,
   otherwise *Stable*. Fewer than 3 results (e.g. no grade posted yet) shows *Not enough data*.
@@ -139,7 +139,7 @@ aigerim.zhunusova, timur.abdrakhmanov, saltanat.nurpeisova (all `@sdu.edu.kz`).
   Marks are stored in `grade_history` and can be edited. Each result is normalized to a percentage and multiplied
   by its course weight; the course grade is the weighted sum divided by the sum of recorded weights.
 - **Retake only by attendance:** a retake is decided only by absences above 30% of the semester. No grade, prefinal result or forecast ever says "retake";
-  a low grade gives the *Critical grade* warning (below 40%) at most. A grade of 40-59% is shown as *Medium*, below 40% as *Critical*, and the forecast target for it is called "Reach the minimum".
+  a low grade gives the *Critical grade* warning (below 40%) at most. A grade of 40-59% is shown as *Weak*, below 40% as *Critical*, and the forecast target for it is called "Reach the minimum".
 - **Course risk (stories 10, 11, 12):** each warning sign adds points to a course: grade below 40 = 3, grade 40-59 = 2, grade 60-69 = 2,
   absences over the limit = 3, absences from 20% up to the limit = 2, absences below 20% = 0, declining trend = 1, only when results fall by 5 points or more (`RISK_POINTS`, `TREND_RISK_DROP` in `config.py`).
   A few absences below 20% add **0** points (`absence_some`): missing one or two of 15 classes is normal and must not flag a student.

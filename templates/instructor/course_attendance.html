@@ -14,7 +14,7 @@
 
 <section class="panel">
   <div class="panel-head">
-    <div><h2>Record attendance</h2><p class="muted">Choose a class date, then mark every enrolled student present or absent.</p></div>
+    <div><h2>Record attendance</h2><p class="muted">Choose a class date. Everyone starts as Present: change only the students who were absent.</p></div>
   </div>
   {% if error %}<div class="alert">{{ error }}</div>{% endif %}
   <form method="get" class="inline-form attendance-date-form">
@@ -41,9 +41,9 @@
           <tr>
             <td><strong>{{ s.name }}</strong><br><span class="muted small">{{ s.email }}</span></td>
             <td>
+              {# Everyone starts as Present; the teacher only changes the students who were absent. #}
               <select name="attendance_{{ s.student_id }}" aria-label="Attendance for {{ s.name }}" required>
-                <option value="" {{ 'selected' if attendance_values.get(s.student_id) not in ('present', 'absent') }}>Choose status</option>
-                <option value="present" {{ 'selected' if attendance_values.get(s.student_id) == 'present' }}>Present</option>
+                <option value="present" {{ 'selected' if attendance_values.get(s.student_id) != 'absent' }}>Present</option>
                 <option value="absent" {{ 'selected' if attendance_values.get(s.student_id) == 'absent' }}>Absent</option>
               </select>
             </td>

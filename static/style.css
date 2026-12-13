@@ -1193,3 +1193,27 @@ h2{font-size:21px}
 .fc-need td,.fc-need th{vertical-align:middle}
 .fc-form.fc-form-simple{display:grid;grid-template-columns:1fr;gap:18px}
 @media(max-width:600px){.fc-need{font-size:14px}.fc-need th,.fc-need td{padding:9px 6px}.fc-need .badge{white-space:nowrap}.fc-lead-text{font-size:16px}}
+
+/* --- Phone menu: a ☰ button opens and closes the sidebar links --- */
+.side-panel{display:contents}
+.nav-toggle{display:none}
+@media(max-width:900px){
+  .sidebar{position:sticky;top:0;z-index:30;padding:10px 14px;gap:0}
+  .side-brand{justify-content:flex-start;margin:0;border:0}
+  .side-logo{font-size:26px}
+  .side-title{display:block;font-size:13px;line-height:1.25}
+  .nav-toggle{display:grid;place-items:center;margin-left:auto;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--navy);cursor:pointer}
+  .nav-toggle svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+  .nav-toggle .i-close,.sidebar.is-open .nav-toggle .i-open{display:none}
+  .sidebar.is-open .nav-toggle .i-close{display:inline}
+  .side-panel{display:block}
+  .js .side-panel{display:none}
+  .js .sidebar.is-open .side-panel{display:block;padding-top:10px;margin-top:10px;border-top:1px solid var(--line);max-height:calc(100vh - 80px);overflow-y:auto}
+  .side-nav{flex-direction:column;flex-wrap:nowrap;gap:2px}
+  .side-nav a{padding:12px 12px;font-size:16px}
+  .side-nav a svg{display:block;width:20px;height:20px}
+  /* the profile picture and Log out are already in the top bar's menu */
+  .side-user{display:none!important}
+  .topbar{margin-top:0}
+}
+@media print{.nav-toggle{display:none!important}}

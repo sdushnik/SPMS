@@ -242,7 +242,7 @@ Pre-requirement: risk analysis is complete and indicators exist. Rule: points co
 | 16.9 | Open Nursultan's risk URL as `bakhyt.sarsenov@sdu.edu.kz`; as a student; logged out | 404 / 403 / redirected to login | |
 
 ## UserStory8QAT - Story 17: Receive Performance Warning (student)
-Pre-requirement: warning rules are configured (`STUDENT_WARNINGS`). Rules: grade below 40% = critical (40-59% = medium), absences over 30% of 15 classes = critical, absences 20% up to the limit = early warning.
+Pre-requirement: warning rules are configured (`STUDENT_WARNINGS`). Rules: grade below 40% = critical (40-59% = Weak), absences over 30% of 15 classes = critical, absences 20% up to the limit = early warning.
 
 | ID | Steps | Expected | Result |
 |----|-------|----------|--------|

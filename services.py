@@ -65,7 +65,7 @@ def grade_band(grade):
     if grade >= cfg["GRADE_SUPPORT"]:
         return "support", "Needs support"
     if grade >= cfg["GRADE_CRITICAL"]:
-        return "medium", "Medium"
+        return "medium", "Weak"
     return "critical", "Critical"
 
 

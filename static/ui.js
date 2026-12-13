@@ -12,6 +12,19 @@ document.addEventListener("DOMContentLoaded", () => {
     if (el.classList.contains("alert-success")) setTimeout(() => el.remove(), 6000);
   });
 
+  // 1a. Phone menu: the ☰ button opens and closes the sidebar links.
+  const toggle = document.querySelector(".nav-toggle");
+  const sidebar = document.querySelector(".sidebar");
+  if (toggle && sidebar) {
+    const setOpen = (open) => {
+      sidebar.classList.toggle("is-open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    };
+    toggle.addEventListener("click", () => setOpen(!sidebar.classList.contains("is-open")));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+  }
+
   // 1b. Top-right profile menu: close when clicking elsewhere or pressing Escape.
   const menu = document.querySelector(".me-menu");
   if (menu) {
