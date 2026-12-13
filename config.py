@@ -2,7 +2,8 @@
 import os
 from getpass import getuser
 
-DATABASE = {
+# Hosting platforms (Render, Railway, Heroku...) give one DATABASE_URL; it wins when set.
+DATABASE = {"dsn": os.environ["DATABASE_URL"]} if os.getenv("DATABASE_URL") else {
     "dbname": os.getenv("SPMS_DB_NAME", "spms_db"),
     "user": os.getenv("SPMS_DB_USER", getuser()),
     "password": os.getenv("SPMS_DB_PASSWORD", ""),

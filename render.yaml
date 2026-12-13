@@ -1,0 +1,23 @@
+# Render Blueprint: New > Blueprint > pick this repo. Creates the web app and a PostgreSQL database.
+services:
+  - type: web
+    name: spms
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # --preload: the schema/demo data is created once before workers start.
+    startCommand: gunicorn --preload --workers 2 --threads 4 --bind 0.0.0.0:$PORT app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: SPMS_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: spms-db
+          property: connectionString
+
+databases:
+  - name: spms-db
+    plan: free
+    databaseName: spms_db
