@@ -110,12 +110,9 @@
 {% macro forecast_note() -%}
 {% set info = forecast_model_info() %}
 <section class="panel fc-note">
-  <h2>How the forecast works</h2>
-  <p class="muted small">Your final grade is made of work that is already graded and work still to come. The part that is graded is known exactly.
-    For the part still to come, a small machine-learning model (ridge regression) estimates your average score from your grade so far, your latest results,
-    the direction and steadiness of your results, your absences and the level of your class. The estimate and a likely range (80% of similar students land inside it) are then
-    weighted with your posted grade, using the same rule as your course grade. The course grade has two parts, the prefinal and the final;
-    the forecast shows each part on its own (as a percentage of that part) and the whole course, so you can see your chances for both.</p>
+  <h2>Good to know</h2>
+  <p class="muted small">The model is a ridge regression (a simple, explainable machine-learning model): every factor adds or subtracts a fixed number of points,
+    so each prediction can be traced back step by step. The prefinal ({{ config.GRADING_PERIODS[0][2] }}%) and the final ({{ config.GRADING_PERIODS[1][2] }}%) are also shown on their own, as a percentage of that part.</p>
   <p class="muted small"><strong>What do I need</strong> is exact arithmetic and does not use the model. The <strong>what-if</strong> shows the final grade for a score you choose, and what the model expects if you miss more classes.
     A forecast is an estimate for planning. It does not change any grade, and exams are hard to predict.</p>
   {% if info %}<p class="muted small">Trained on {{ info.trained_on }}. On held-out data its average error is {{ info.metrics.mae }} points

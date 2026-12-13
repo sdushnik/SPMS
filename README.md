@@ -92,8 +92,7 @@ Demo data note: Nursultan's Database Systems now has 5 absences (it was 4 of 12 
 limit in three courses. To get the updated demo data, drop and recreate `spms_db` (see above); the rule itself needs no reset.
 An existing Sprint 6 database is upgraded in place to version 10 (the new tables start empty); a fresh one also gets demo messages and support actions.
 
-The login page has **Student / Instructor / Advisor / Admin** demo buttons that fill the email and password
-fields; click **Log In** to submit. They are controlled by `DEMO_LOGINS` in `config.py` (set it to `[]` to hide them).
+The login page has no demo shortcuts: every user types their own university e-mail and password, as in production.
 
 Instructors can open a course's **Marks** tab to enter a named assessment, date and marks for enrolled students.
 Each assessment belongs to the **Prefinal (60%)** or the **Final (40%)** part of the grade and has a maximum score and a weight
@@ -107,12 +106,12 @@ again for that date updates the existing attendance records.
 ## Demo accounts (password for all: `123456`)
 | Role | Email | Notes |
 |------|-------|-------|
-| Student | `student@sdu.edu.kz` | Aruzhan, 5 courses, one "close to limit" (Computer Networks), Computer Networks declining |
-| Instructor | `instructor@sdu.edu.kz` | Dr. Madina Serikova: Project Management, Database Systems, Cloud Computing |
-| Instructor | `instructor2@sdu.edu.kz` | Prof. Daniyar Omarov: NLP, Computer Networks |
+| Student | `aruzhan.zhumabayeva@sdu.edu.kz` | Aruzhan, 5 courses, one "close to limit" (Computer Networks), Computer Networks declining |
+| Instructor | `madina.serikova@sdu.edu.kz` | Dr. Madina Serikova: Project Management, Database Systems, Cloud Computing |
+| Instructor | `daniyar.omarov@sdu.edu.kz` | Prof. Daniyar Omarov: NLP, Computer Networks |
 | Admin | `admin@sdu.edu.kz` | The one fixed admin account (cannot be deleted, no second admin can be created) |
-| Advisor | `advisor@sdu.edu.kz` | Dr. Aigul Nurgaliyeva: Aruzhan, Nursultan, Dana, Timur, Dias |
-| Advisor | `advisor2@sdu.edu.kz` | Dr. Bakhyt Sarsenov: Alikhan, Madina, Yerlan, Aigerim, Saltanat |
+| Advisor | `aigul.nurgaliyeva@sdu.edu.kz` | Dr. Aigul Nurgaliyeva: Aruzhan, Nursultan, Dana, Timur, Dias |
+| Advisor | `bakhyt.sarsenov@sdu.edu.kz` | Dr. Bakhyt Sarsenov: Alikhan, Madina, Yerlan, Aigerim, Saltanat |
 | Student | `nursultan.bekov@sdu.edu.kz` | Over the absence limit in 3 courses (at-risk demo) |
 | Student | `dias.kenzhebayev@sdu.edu.kz` | Cloud Computing grade not posted yet (N/A demo) |
 
@@ -203,51 +202,51 @@ aigerim.zhunusova, timur.abdrakhmanov, saltanat.nurpeisova (all `@sdu.edu.kz`).
   the wrong role gets 403.
 
 ## Defense demo script
-1. **Story 1** - wrong password shows the error; log in as `student@sdu.edu.kz`.
+1. **Story 1** - wrong password shows the error; log in as `aruzhan.zhumabayeva@sdu.edu.kz`.
 2. **Stories 2-3** - dashboard shows the attendance warning banner; open *My courses*.
 3. **Story 4** - *My attendance*: Computer Networks is "Close to limit"; open it to see class-by-class records.
-4. Log out and log in as `instructor@sdu.edu.kz` - lands on *My courses* (role-based login).
+4. Log out and log in as `madina.serikova@sdu.edu.kz` - lands on *My courses* (role-based login).
 5. **Story 5** - open Project Management; filter *Need support*; sort by grade (Nursultan is Critical).
 6. **Story 6** - *Attendance* tab: matrix of P/A per class, most absences first; Nursultan is over the limit.
 7. **Story 9** - on *Project Management* click the *Declining* filter (Nursultan, Dana), open Nursultan: chart
    of his results against the class average.
-8. Log in as `student@sdu.edu.kz` -> **Story 8** *My trends*: Computer Networks (declining) is listed first.
+8. Log in as `aruzhan.zhumabayeva@sdu.edu.kz` -> **Story 8** *My trends*: Computer Networks (declining) is listed first.
 8b. Still as the student -> **Story 10** *Study focus*: Computer Networks is priority 1 with its two reasons, the other four
    courses are *Going well*. **Story 12** *My risk*: overall **Medium risk**, with Computer Networks the only medium course.
    Log in as `nursultan.bekov@sdu.edu.kz` to show **High risk** and all three courses needing attention.
-8c. Log in as `instructor@sdu.edu.kz`, open Project Management -> **Story 13** *At-risk students* tab: Nursultan (**High**) and
+8c. Log in as `madina.serikova@sdu.edu.kz`, open Project Management -> **Story 13** *At-risk students* tab: Nursultan (**High**) and
    Dana (**Medium**) with their reasons; the *High risk* filter leaves only Nursultan. **Story 14** *Over absence limit* tab: only
    Nursultan (5 of 15 absent, 1 over the allowed 4). Dana (3 of 15, 20%) is *close* to the limit but not listed.
-8d. Log in as `student@sdu.edu.kz` -> **Story 17** *Warnings* (red badge in the menu, banner on the dashboard): one early warning,
+8d. Log in as `aruzhan.zhumabayeva@sdu.edu.kz` -> **Story 17** *Warnings* (red badge in the menu, banner on the dashboard): one early warning,
    *Close to the absence limit in Computer Networks* (3 of 15 classes, can miss 1 more). *Mark all as read* removes the badge.
    Log in as `nursultan.bekov@sdu.edu.kz`: 5 warnings, critical first (grades in Project Management and Cloud Computing, absence
    limit exceeded in all three courses). `alikhan.sadykov@sdu.edu.kz` has none: *No warnings right now*.
-8e. Live demo of the corrected absence rule: as `instructor@sdu.edu.kz` open Project Management > *Attendance*, record three new classes
+8e. Live demo of the corrected absence rule: as `madina.serikova@sdu.edu.kz` open Project Management > *Attendance*, record three new classes
    with everybody *Absent*; Aruzhan's page shows 4 of 15 absent (26.7%) and a new early warning; a fifth absence turns it into
    *Absence limit exceeded* (33.3%). A 16th class date is refused.
-9. Log in as `advisor@sdu.edu.kz` -> **Story 7** *My students*: open Nursultan for the cross-course overview.
+9. Log in as `aigul.nurgaliyeva@sdu.edu.kz` -> **Story 7** *My students*: open Nursultan for the cross-course overview.
 9a. **Story 15** - *My students* now has a *Risk* column (Nursultan, Timur and Dias High; Aruzhan and Dana Medium) and every
     student page opens with the overall risk banner.
 9c. **Story 16** - on Nursultan's page click **Risk factors**: key contributing factors ranked by points, then a card per course
     with Grade / Attendance / Trend, the data (e.g. *5 of 15 classes absent (33%)*) and the points (3 / 3). Open Dias: Cloud
     Computing shows *Not posted* and a notice that some risk factors are unavailable.
 9d. **Story 18** - *Alerts* (badge 3): Nursultan, Timur and Dias *at high risk*, with the courses and reasons. *Mark all as read*
-    clears the badge. As `advisor2@sdu.edu.kz` only Yerlan is alerted (Computer Networks).
+    clears the badge. As `bakhyt.sarsenov@sdu.edu.kz` only Yerlan is alerted (Computer Networks).
 9b. On Nursultan's (or Aruzhan's) page click **Compare courses** -> **Story 11**: bars per course with class-average ticks,
     strongest/weakest course, and the *Areas requiring attention* list.
-9e. **Story 19** - log in as `instructor@sdu.edu.kz`, open Project Management > *Over absence limit* and click *Send warning* next to Nursultan: the form is
+9e. **Story 19** - log in as `madina.serikova@sdu.edu.kz`, open Project Management > *Over absence limit* and click *Send warning* next to Nursultan: the form is
     filled in; send it. The *Messages* tab lists it as *Delivered*. Log in as `nursultan.bekov@sdu.edu.kz`: *Messages* has a red badge and the
     text. To show the failure scenario set `MESSAGING_ENABLED = False` in `config.py`, restart and send again: the page says *NOT delivered*,
     keeps the text and the student's inbox stays unchanged.
-9f. **Story 20** - as `advisor@sdu.edu.kz` open Nursultan > *Support history*: two earlier interventions are listed. Save a new one, then try to save
+9f. **Story 20** - as `aigul.nurgaliyeva@sdu.edu.kz` open Nursultan > *Support history*: two earlier interventions are listed. Save a new one, then try to save
     with an empty *What was done*: it is refused and nothing is saved.
 9g. **Story 21** - on Nursultan's page click *Performance report*: all five sections and the support history. Open Dias's report: a *Some data
     is missing* box shows the unposted Cloud Computing grade and the empty support history, and the figures say *Not available*. *Print / save as PDF* gives a clean page.
-9h. **Sprint 8** - as `instructor@sdu.edu.kz` open Project Management > *Topics* (15 planned weeks), edit a week and add a link or a PDF. In *Attendance*
-    pick a new date (e.g. 2026-10-05), mark `student@sdu.edu.kz` absent and save. Log in as that student: *Messages* shows "Missed class" with the topic and materials.
+9h. **Sprint 8** - as `madina.serikova@sdu.edu.kz` open Project Management > *Topics* (15 planned weeks), edit a week and add a link or a PDF. In *Attendance*
+    pick a new date (e.g. 2026-10-05), mark `aruzhan.zhumabayeva@sdu.edu.kz` absent and save. Log in as that student: *Messages* shows "Missed class" with the topic and materials.
 10. Log in as `admin@sdu.edu.kz` -> **Stories 22-25**: add a student with a password, create a course, assign an
     instructor, enroll the student, assign an advisor; log in as the new student to show it works.
-11. Try to delete `instructor@sdu.edu.kz` (blocked, courses listed); unenroll Aruzhan from a course to show the
+11. Try to delete `madina.serikova@sdu.edu.kz` (blocked, courses listed); unenroll Aruzhan from a course to show the
     data-loss warning (cancel it).
 12. **Access control** - while logged in as the instructor, open `/student/dashboard` (403) and
    `/instructor/courses/4` (404, course belongs to the other instructor). As the advisor, Madina's page
@@ -278,7 +277,7 @@ add a step to `MIGRATIONS`.
 Old Sprint 1 URLs `/dashboard` and `/courses` moved to `/student/dashboard` and `/student/courses`.
 
 ## Production notes
-Set `SPMS_SECRET_KEY` (session signing) before any real deployment and set `DEMO_LOGINS = []` in `config.py`. Debug mode is **off by default**; start with `SPMS_DEBUG=1 python app.py` only on your own machine (the debugger must never be reachable from a network). The app prints a warning at start-up while the demo secret key is in use.
+Set `SPMS_SECRET_KEY` (session signing) before any real deployment. Debug mode is **off by default**; start with `SPMS_DEBUG=1 python app.py` only on your own machine (the debugger must never be reachable from a network). The app prints a warning at start-up while the demo secret key is in use.
 
 Profile rule: only the administrator can change a name (My profile for the admin, or Users > Edit). Students, instructors and advisors can only change their photo; a name change from them is refused (403).
 

@@ -11,7 +11,7 @@ class TestUS07AdvisorStudentList:
     def test_five_assigned_students_with_average_and_risk(self, app):
         t = text(login(app, ADVISOR).get("/advisor/students"))
         assert "Assigned students 5 students" in t
-        assert "Aruzhan Student" in t and "83.8%" in t and "Medium risk" in t
+        assert "Aruzhan Zhumabayeva" in t and "83.8%" in t and "Medium risk" in t
 
     def test_three_high_and_two_medium_risk_students_are_listed(self, app):
         t = text(login(app, ADVISOR).get("/advisor/students"))
@@ -68,7 +68,7 @@ class TestUS18Alerts:
         assert "3 students are at high risk, 3 new alerts" in t
         for name in ("Timur Abdrakhmanov", "Nursultan Bekov", "Dias Kenzhebayev"):
             assert f"{name} is at high risk" in t
-        assert "Aruzhan Student is at high risk" not in t and "Dana Kassymova is at high risk" not in t
+        assert "Aruzhan Zhumabayeva is at high risk" not in t and "Dana Kassymova is at high risk" not in t
 
     def test_banner_on_student_list(self, app):
         assert "3 new high-risk alerts" in text(login(app, ADVISOR).get("/advisor/students"))
@@ -248,8 +248,8 @@ class TestUS23ManageCourses:
 
     def test_reassign_instructor_from_the_table(self, app):
         c = login(app, ADMIN)
-        post(c, f"/admin/courses/{cid('PM 301')}/instructor", instructor_id=uid("instructor2@sdu.edu.kz"))
-        assert sql("SELECT instructor_id FROM courses WHERE course_code='PM 301'")[0][0] == uid("instructor2@sdu.edu.kz")
+        post(c, f"/admin/courses/{cid('PM 301')}/instructor", instructor_id=uid("daniyar.omarov@sdu.edu.kz"))
+        assert sql("SELECT instructor_id FROM courses WHERE course_code='PM 301'")[0][0] == uid("daniyar.omarov@sdu.edu.kz")
 
     def test_student_cannot_pick_a_non_instructor(self, app):
         c = login(app, ADMIN)
@@ -279,8 +279,8 @@ class TestUS25AssignAdvisors:
     def test_reassign_a_student(self, app):
         c = login(app, ADMIN)
         post(c, f"/admin/students/{uid(STUDENT)}/advisor", advisor_id=uid(ADVISOR2))
-        assert "Aruzhan Student" in text(login(app, ADVISOR2).get("/advisor/students"))
-        assert "Aruzhan Student" not in text(login(app, ADVISOR).get("/advisor/students"))
+        assert "Aruzhan Zhumabayeva" in text(login(app, ADVISOR2).get("/advisor/students"))
+        assert "Aruzhan Zhumabayeva" not in text(login(app, ADVISOR).get("/advisor/students"))
 
     def test_remove_advisor(self, app):
         post(login(app, ADMIN), f"/admin/students/{uid(STUDENT)}/advisor", advisor_id="")

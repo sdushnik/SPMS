@@ -36,6 +36,40 @@
   </div>
 </section>
 
+{% set part_a = f.grade * f.recorded / 100 %}{% set part_b = f.expected_remaining * f.remaining / 100 %}
+<section class="panel fc-explain">
+  <div class="panel-head"><div><h2>How your {{ pct(f.final.mean, 1) }} was calculated</h2>
+    <p class="muted">Course grade = the part already graded + the part still to come. Only the second part is predicted by the AI model.</p></div></div>
+  <ol class="fc-steps">
+    <li><span class="fc-step-no">1</span><div><strong>Already graded &mdash; known exactly</strong>
+      <p>{{ '%.0f'|format(f.recorded) }}% of the course is graded, and your grade on it is {{ pct(f.grade, 1) }}.</p>
+      <p class="fc-formula">{{ pct(f.grade, 1) }} &times; {{ '%.0f'|format(f.recorded) }}% = <b>{{ '%.1f'|format(part_a) }} points</b></p></div></li>
+    <li><span class="fc-step-no">2</span><div><strong>Still to come &mdash; AI prediction</strong>
+      <p>{{ '%.0f'|format(f.remaining) }}% of the course is not graded yet. The model predicts you will average about {{ pct(f.expected_remaining, 1) }} on it (the factors are below).</p>
+      <p class="fc-formula">{{ pct(f.expected_remaining, 1) }} &times; {{ '%.0f'|format(f.remaining) }}% = <b>{{ '%.1f'|format(part_b) }} points</b></p></div></li>
+    <li><span class="fc-step-no">3</span><div><strong>Expected course grade</strong>
+      <p class="fc-formula">{{ '%.1f'|format(part_a) }} + {{ '%.1f'|format(part_b) }} = <b>{{ pct(f.final.mean, 1) }}</b></p>
+      <p>A prediction can be wrong, so a likely range is shown too: <strong>{{ pct(f.final.low) }} &ndash; {{ pct(f.final.high) }}</strong> (8 out of 10 similar students finish inside it).
+         The &ldquo;chance&rdquo; of a target is how likely you are to score at least the needed amount on the remaining work.</p></div></li>
+  </ol>
+
+  {% if f.drivers %}
+  <h3 class="fc-sub">What the AI prediction ({{ pct(f.expected_remaining, 1) }}) depends on</h3>
+  <p class="muted small">The model starts from what an average student scores and adds or subtracts points for each of your factors.</p>
+  <div class="scroll"><table class="table fc-factors">
+    <thead><tr><th>Factor</th><th>Your value</th><th class="num">Effect</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td>Starting point: an average student</td><td></td><td class="num">{{ '%.1f'|format(f.baseline) }}</td><td class="muted small">The expected score before looking at your own results.</td></tr>
+      {% for d in f.drivers %}
+      <tr class="driver-{{ d.direction }}"><td><strong>{{ d.name }}</strong></td><td>{{ d.value }}</td>
+        <td class="num fc-effect">{{ '%+.1f'|format(d.effect) }}</td><td class="muted small">{{ d.hint }}</td></tr>
+      {% endfor %}
+      <tr class="fc-total"><td><strong>= AI prediction for the remaining work</strong></td><td></td><td class="num"><strong>{{ pct(f.expected_remaining, 1) }}</strong></td><td class="muted small">Used in step 2 above{% if f.baseline + f.drivers|sum(attribute='effect') > 100 or f.baseline + f.drivers|sum(attribute='effect') < 0 %} (capped to 0&ndash;100%){% endif %}.</td></tr>
+    </tbody>
+  </table></div>
+  {% endif %}
+</section>
+
 <section class="panel">
   <div class="panel-head"><div><h2>Your chances: prefinal and final</h2>
     <p class="muted">The course grade has two parts. Each part is shown as a percentage of itself, with the score you need on the rest of that part and the model&rsquo;s chance of reaching each target. The course targets are further below.</p></div></div>
@@ -111,18 +145,6 @@
     <tbody><tr><td>Your final grade</td>{% for r in data.table %}<td class="num"><strong>{{ pct(r.final) }}</strong><br>{{ badge(r.band[0], r.band[1]) }}</td>{% endfor %}</tr></tbody></table></div>
 </section>
 
-{% if f.drivers %}
-<section class="panel">
-  <div class="panel-head"><div><h2>Why the model expects {{ pct(f.expected_remaining) }} on the rest</h2><p class="muted">What pushed the estimate up or down compared with an average student</p></div></div>
-  <ul class="drivers">
-    {% for d in f.drivers %}
-    <li class="driver-{{ d.direction }}"><span class="driver-name">{{ d.name }}: <strong>{{ d.value }}</strong></span>
-      <span class="driver-bar" aria-hidden="true"><i style="width: {{ d.share }}%"></i></span>
-      <span class="driver-effect">{{ 'raises it' if d.direction == 'up' else 'lowers it' if d.direction == 'down' else 'little effect' }}</span></li>
-    {% endfor %}
-  </ul>
-</section>
-{% endif %}
 {% endif %}
 
 {{ forecast_note() }}

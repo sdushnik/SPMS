@@ -62,7 +62,7 @@ class TestUS31WhatIf:
                 "weight_pct": "10", "period": "prefinal"}
         enrolled = [r[0] for r in sql("SELECT student_id FROM enrollments WHERE course_id=?", (cid("CN 310"),))]
         form.update({f"score_{s}": "100" for s in enrolled})
-        r = post(login(app, "instructor2@sdu.edu.kz"), f"/instructor/courses/{cid('CN 310')}/marks", **form)
+        r = post(login(app, "daniyar.omarov@sdu.edu.kz"), f"/instructor/courses/{cid('CN 310')}/marks", **form)
         after = text(login(app, STUDENT).get(f"/student/forecast/{cid('CN 310')}"))
         assert r.status_code == 302 and "60% graded" in after and before != after
 
@@ -71,7 +71,7 @@ class TestUS32Profile:
     def test_student_sees_name_email_role_but_cannot_rename(self, app):
         c = login(app, STUDENT)
         t = text(c.get("/profile"))
-        assert "student@sdu.edu.kz" in t and "Student" in t and "only be changed by the administrator" in t
+        assert "aruzhan.zhumabayeva@sdu.edu.kz" in t and "Student" in t and "only be changed by the administrator" in t
         assert post(c, "/profile", name="Hacker").status_code == 403
 
     def test_admin_can_rename_self_with_validation(self, app):

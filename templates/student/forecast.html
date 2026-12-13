@@ -7,6 +7,29 @@
   <p class="muted">What final grade can you expect in each course, and what would change it? Open a course to try &ldquo;what if I score&hellip;&rdquo;.</p>
 </header>
 
+<section class="panel fc-explain">
+  <div class="panel-head"><div><h2>How the forecast is calculated</h2>
+    <p class="muted">Your course grade has two parts. The forecast keeps what is already known and predicts only the rest.</p></div></div>
+  <ol class="fc-steps">
+    <li><span class="fc-step-no">1</span><div><strong>Graded part &mdash; exact</strong>
+      <p>Your <em>grade so far</em> on the assessments that are already marked (see <em>Graded / to come</em>). Nothing is guessed here.</p></div></li>
+    <li><span class="fc-step-no">2</span><div><strong>Part still to come &mdash; AI prediction</strong>
+      <p>A machine-learning model predicts your average on the remaining work from 6 factors:</p>
+      <ul class="fc-factor-list">
+        <li><strong>Grade so far</strong> &mdash; the strongest factor</li>
+        <li><strong>Your latest 2 results</strong> &mdash; your current form</li>
+        <li><strong>Direction of your results</strong> &mdash; improving or falling</li>
+        <li><strong>How much your results vary</strong> &mdash; steady or up and down</li>
+        <li><strong>Absences</strong> &mdash; more missed classes, lower prediction</li>
+        <li><strong>Class average</strong> &mdash; how hard the course is for everyone</li>
+      </ul></div></li>
+    <li><span class="fc-step-no">3</span><div><strong>Expected course grade</strong>
+      <p class="fc-formula">(grade so far &times; graded %) + (AI prediction &times; % still to come)</p>
+      <p><em>Minimum</em> and <em>On track</em> are your chances of finishing with at least {{ config.GRADE_RETAKE }}% and {{ config.GRADE_ON_TRACK }}%.
+        Open a course to see the calculation with your own numbers and try &ldquo;what if I score&hellip;&rdquo;.</p></div></li>
+  </ol>
+</section>
+
 {% if not courses %}
 <section class="panel"><p class="muted pad">You are not enrolled in any course yet.</p></section>
 {% else %}

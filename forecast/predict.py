@@ -13,7 +13,7 @@ import math
 import os
 from functools import lru_cache
 
-from forecast.features import FEATURES, build_features
+from forecast.features import FEATURE_HINTS, FEATURES, build_features
 
 MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model.json")
 Z80 = 1.2816                                    # two-sided 80% interval
@@ -56,7 +56,8 @@ def expected_remaining(feats):
         z += effect
         label, unit = _LABELS[key]
         value = f"{feats[key]:+.1f}" if key == "slope" else f"{feats[key]:.0f}"
-        drivers.append({"key": key, "name": label, "value": value + unit, "effect": effect})
+        drivers.append({"key": key, "name": label, "value": value + unit, "effect": effect,
+                        "hint": FEATURE_HINTS.get(key, "")})
     score = _clip(z)
     sd = max(m["sd_min"], (m["sd_intercept"] + m["sd_per_spread"] * feats["spread"]) * 1.2533)
     # direction and relative size of every driver, strongest first
@@ -115,6 +116,7 @@ def forecast(scores, grade, recorded, absence_pct, class_avg, targets, total=100
     mean_final = final_from(grade, recorded, exp, total)
     sd_final = sd * rest / total
     out.update(available=True, expected_remaining=exp, remaining_sd=sd, drivers=drivers,
+               baseline=load_model()["intercept"],          # model's estimate for an average student
                final=_band_range(mean_final, _clip(mean_final - Z80 * sd_final),
                                  _clip(mean_final + Z80 * sd_final)),
                final_sd=sd_final, feats=feats)

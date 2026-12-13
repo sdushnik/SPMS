@@ -2,7 +2,7 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 from flask import current_app, g
 
-SCHEMA_VERSION = 13  # bump when the schema changes and add a step to MIGRATIONS
+SCHEMA_VERSION = 14  # bump when the schema changes and add a step to MIGRATIONS
 REBUILD_BELOW = 4    # databases older than this are demo-only: dropped and rebuilt
 
 # Warnings for students (story 17) and high-risk alerts for advisors (story 18).
@@ -171,6 +171,16 @@ CREATE TABLE grade_history (
 # Upgrade steps for databases that already hold data (the Admin may have added real
 # records, so these ALTER the schema instead of rebuilding it). Key = version reached.
 MIGRATIONS = {
+    14: [
+        # staff log in with personal addresses instead of role placeholders; the demo student
+        # gets a real surname
+        "UPDATE users SET email = 'madina.serikova@sdu.edu.kz' WHERE email = 'instructor@sdu.edu.kz'",
+        "UPDATE users SET email = 'daniyar.omarov@sdu.edu.kz' WHERE email = 'instructor2@sdu.edu.kz'",
+        "UPDATE users SET email = 'aigul.nurgaliyeva@sdu.edu.kz' WHERE email = 'advisor@sdu.edu.kz'",
+        "UPDATE users SET email = 'bakhyt.sarsenov@sdu.edu.kz' WHERE email = 'advisor2@sdu.edu.kz'",
+        "UPDATE users SET email = 'aruzhan.zhumabayeva@sdu.edu.kz' WHERE email = 'student@sdu.edu.kz'",
+        "UPDATE users SET name = 'Aruzhan Zhumabayeva' WHERE name IN ('Aruzhan Student', 'Aruzhan Sultanova')",
+    ],
     13: [
         # every assessment belongs to the prefinal (60%) or the final (40%) part of the grade;
         # existing rows are semester work, so they start as prefinal

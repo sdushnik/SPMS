@@ -34,43 +34,8 @@
       <button type="submit">Log In <span>→</span></button>
     </form>
 
-    {% if config.DEMO_LOGINS %}
-    <div class="sdu-divider"><span></span><small>DEMO ACCOUNTS</small><span></span></div>
-    <div class="sdu-demo">
-      {% for label, email in config.DEMO_LOGINS %}
-      <button type="button" data-demo-email="{{ email }}" data-demo-password="{{ config.DEMO_PASSWORD }}">{{ label }}</button>
-      {% endfor %}
-    </div>
-    {% endif %}
-
     <div class="sdu-divider"><span></span><small>SDU</small><span></span></div>
     <p class="sdu-help">Smart Student Performance Monitoring System</p>
   </section>
 </div>
-<script>
-  const emailInput = document.getElementById("login-email");
-  const passwordInput = document.getElementById("login-password");
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let typingSequence = 0;
-
-  async function typeCredentials(input, value, sequence) {
-    if (sequence !== typingSequence) return;
-    input.value = "";
-    for (const character of value) {
-      if (sequence !== typingSequence) return;
-      input.value += character;
-      if (!reducedMotion) {
-        await new Promise((resolve) => window.setTimeout(resolve, 30));
-      }
-    }
-  }
-
-  document.querySelectorAll(".sdu-demo [data-demo-email]").forEach((button) => {
-    button.addEventListener("click", async () => {
-      const sequence = ++typingSequence;
-      await typeCredentials(emailInput, button.dataset.demoEmail, sequence);
-      await typeCredentials(passwordInput, button.dataset.demoPassword, sequence);
-    });
-  });
-</script>
 {% endblock %}

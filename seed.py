@@ -13,16 +13,16 @@ SEMESTER_START = date(2026, 8, 24)  # a Monday
 
 # code, name, instructor email, teaching weekdays (0 = Monday)
 COURSES = [
-    ("PM 301",  "Project Management",          "instructor@sdu.edu.kz",  (0, 3)),
-    ("DB 305",  "Database Systems",            "instructor@sdu.edu.kz",  (1, 4)),
-    ("CC 405",  "Cloud Computing",             "instructor@sdu.edu.kz",  (2, 4)),
-    ("NLP 402", "Natural Language Processing", "instructor2@sdu.edu.kz", (0, 2)),
-    ("CN 310",  "Computer Networks",           "instructor2@sdu.edu.kz", (1, 3)),
+    ("PM 301",  "Project Management",          "madina.serikova@sdu.edu.kz",  (0, 3)),
+    ("DB 305",  "Database Systems",            "madina.serikova@sdu.edu.kz",  (1, 4)),
+    ("CC 405",  "Cloud Computing",             "madina.serikova@sdu.edu.kz",  (2, 4)),
+    ("NLP 402", "Natural Language Processing", "daniyar.omarov@sdu.edu.kz", (0, 2)),
+    ("CN 310",  "Computer Networks",           "daniyar.omarov@sdu.edu.kz", (1, 3)),
 ]
 
 INSTRUCTORS = [
-    ("Dr. Madina Serikova", "instructor@sdu.edu.kz"),
-    ("Prof. Daniyar Omarov", "instructor2@sdu.edu.kz"),
+    ("Dr. Madina Serikova", "madina.serikova@sdu.edu.kz"),
+    ("Prof. Daniyar Omarov", "daniyar.omarov@sdu.edu.kz"),
 ]
 
 # name, email, {course code: (grade, number of absences)}
@@ -31,7 +31,7 @@ INSTRUCTORS = [
 # held so far: 3 absences = 20% (close to limit), 4 = 26.7% (still allowed),
 # 5 = 33.3% (exceeds the 30% limit, retake).
 STUDENTS = [
-    ("Aruzhan Student", "student@sdu.edu.kz", {
+    ("Aruzhan Zhumabayeva", "aruzhan.zhumabayeva@sdu.edu.kz", {
         "PM 301": (88, 1), "NLP 402": (79, 2), "DB 305": (85, 1),
         "CN 310": (76, 3), "CC 405": (91, 0)}),
     ("Alikhan Sadykov", "alikhan.sadykov@sdu.edu.kz", {
@@ -55,18 +55,22 @@ STUDENTS = [
 ]
 
 
+# Random demo data is keyed by e-mail; renamed accounts keep their original key so the
+# generated attendance and grade history stay exactly as before.
+SEED_KEY = {"aruzhan.zhumabayeva@sdu.edu.kz": "student@sdu.edu.kz"}
+
 ADMIN = ("System Administrator", "admin@sdu.edu.kz")   # the one fixed admin account
 
 ADVISORS = [
-    ("Dr. Aigul Nurgaliyeva", "advisor@sdu.edu.kz"),
-    ("Dr. Bakhyt Sarsenov", "advisor2@sdu.edu.kz"),
+    ("Dr. Aigul Nurgaliyeva", "aigul.nurgaliyeva@sdu.edu.kz"),
+    ("Dr. Bakhyt Sarsenov", "bakhyt.sarsenov@sdu.edu.kz"),
 ]
 # every student has exactly one advisor
 ADVISOR_OF = {
-    "advisor@sdu.edu.kz": ["student@sdu.edu.kz", "nursultan.bekov@sdu.edu.kz",
+    "aigul.nurgaliyeva@sdu.edu.kz": ["aruzhan.zhumabayeva@sdu.edu.kz", "nursultan.bekov@sdu.edu.kz",
                            "dana.kassymova@sdu.edu.kz", "timur.abdrakhmanov@sdu.edu.kz",
                            "dias.kenzhebayev@sdu.edu.kz"],
-    "advisor2@sdu.edu.kz": ["alikhan.sadykov@sdu.edu.kz", "madina.omarova@sdu.edu.kz",
+    "bakhyt.sarsenov@sdu.edu.kz": ["alikhan.sadykov@sdu.edu.kz", "madina.omarova@sdu.edu.kz",
                             "yerlan.tulegenov@sdu.edu.kz", "aigerim.zhunusova@sdu.edu.kz",
                             "saltanat.nurpeisova@sdu.edu.kz"],
 }
@@ -78,7 +82,7 @@ ASSESSMENTS = [("Quiz 1", date(2026, 9, 4)), ("Assignment 1", date(2026, 9, 11))
                ("Quiz 2", date(2026, 9, 18)), ("Midterm", date(2026, 9, 25)),
                ("Assignment 2", date(2026, 10, 2))]
 TREND_STEP = {
-    ("student@sdu.edu.kz", "NLP 402"): 2, ("student@sdu.edu.kz", "CN 310"): -3,
+    ("aruzhan.zhumabayeva@sdu.edu.kz", "NLP 402"): 2, ("aruzhan.zhumabayeva@sdu.edu.kz", "CN 310"): -3,
     ("dana.kassymova@sdu.edu.kz", "PM 301"): -3, ("dana.kassymova@sdu.edu.kz", "NLP 402"): 2,
     ("dana.kassymova@sdu.edu.kz", "CN 310"): -2,
     ("nursultan.bekov@sdu.edu.kz", "PM 301"): -4, ("nursultan.bekov@sdu.edu.kz", "DB 305"): -3,
@@ -141,7 +145,7 @@ def seed(conn):
                          "RETURNING id", (sid, course_ids[code], grade))
             enrollment_id = conn.fetchone()[0]
             add_history(conn, enrollment_id, email, code, grade)
-            rng = random.Random(f"{email}-{code}")           # repeatable demo data
+            rng = random.Random(f"{SEED_KEY.get(email, email)}-{code}")           # repeatable demo data
             absent_idx = set(rng.sample(range(SESSIONS_PER_COURSE), absences))
             for i, session_id in enumerate(session_ids[code]):
                 conn.execute(
@@ -158,7 +162,7 @@ def seed_sprint7(conn, instructor_ids, advisor_ids, course_ids):
         conn.execute("SELECT id FROM users WHERE email = %s", (email,))
         return conn.fetchone()[0]
 
-    inst, adv = instructor_ids["instructor@sdu.edu.kz"], advisor_ids["advisor@sdu.edu.kz"]
+    inst, adv = instructor_ids["madina.serikova@sdu.edu.kz"], advisor_ids["aigul.nurgaliyeva@sdu.edu.kz"]
     nursultan, dana = user("nursultan.bekov@sdu.edu.kz"), user("dana.kassymova@sdu.edu.kz")
     messages = [
         (nursultan, "PM 301", "warning", "Attendance concern in Project Management",
@@ -201,7 +205,7 @@ def add_history(conn, enrollment_id, email, code, grade):
     if grade is None:
         return                                   # nothing graded yet
     step = TREND_STEP.get((email, code), 0)
-    rng = random.Random(f"history-{email}-{code}")   # separate stream: attendance data unchanged
+    rng = random.Random(f"history-{SEED_KEY.get(email, email)}-{code}")   # separate stream: attendance data unchanged
     last = len(ASSESSMENTS) - 1
     raw = [grade - step * (last - i) + (0 if i == last else rng.choice((-1, 0, 1)))
            for i in range(len(ASSESSMENTS))]

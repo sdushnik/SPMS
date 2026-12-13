@@ -12,6 +12,16 @@ FEATURES = (
 )
 FEATURE_KEYS = tuple(f[0] for f in FEATURES)
 
+# One-line explanation of every input, shown next to it on the forecast page
+FEATURE_HINTS = {
+    "grade": "Weighted grade of everything graded so far. The strongest factor: students usually keep their level.",
+    "recent_avg": "Your two newest results show your current form better than older ones.",
+    "slope": "Positive = your results are improving, negative = they are falling.",
+    "spread": "Large ups and downs make the result harder to predict (wider range).",
+    "absence_pct": "Missed classes lower the expected score: the more you miss, the lower it goes.",
+    "class_avg": "How the whole class does in this course (a harder course pulls everyone down).",
+}
+
 
 def slope(scores):
     """Least-squares change per assessment (oldest first); 0 with fewer than 3 results."""

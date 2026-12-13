@@ -70,7 +70,7 @@ def text(response):
     return re.sub(r"\s+", " ", html).strip()
 
 
-def add_student(email="new.student@sdu.edu.kz", name="New Student", advisor="advisor@sdu.edu.kz"):
+def add_student(email="new.student@sdu.edu.kz", name="New Student", advisor="aigul.nurgaliyeva@sdu.edu.kz"):
     """Insert a student with no courses (for the 'no data' scenarios)."""
     pg_shim._raw().execute(
         "INSERT INTO users(name,email,password_hash,role,advisor_id) VALUES(?,?,?,'Student',?)",
@@ -79,6 +79,6 @@ def add_student(email="new.student@sdu.edu.kz", name="New Student", advisor="adv
     return uid(email)
 
 
-STUDENT, INSTRUCTOR, INSTRUCTOR2 = "student@sdu.edu.kz", "instructor@sdu.edu.kz", "instructor2@sdu.edu.kz"
-ADVISOR, ADVISOR2, ADMIN = "advisor@sdu.edu.kz", "advisor2@sdu.edu.kz", "admin@sdu.edu.kz"
+STUDENT, INSTRUCTOR, INSTRUCTOR2 = "aruzhan.zhumabayeva@sdu.edu.kz", "madina.serikova@sdu.edu.kz", "daniyar.omarov@sdu.edu.kz"
+ADVISOR, ADVISOR2, ADMIN = "aigul.nurgaliyeva@sdu.edu.kz", "bakhyt.sarsenov@sdu.edu.kz", "admin@sdu.edu.kz"
 NURSULTAN, DIAS, ALIKHAN = "nursultan.bekov@sdu.edu.kz", "dias.kenzhebayev@sdu.edu.kz", "alikhan.sadykov@sdu.edu.kz"

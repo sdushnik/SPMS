@@ -66,16 +66,6 @@ STUDENT_WARNINGS = ("grade_critical", "absence_exceeded", "absence_warning")
 ADVISOR_ALERT_LEVELS = ("high",)
 ALERT_HISTORY_LIMIT = 10    # how many resolved (earlier) alerts are kept on the page
 
-# --- Demo quick-login buttons on the login page (Sprint 3) ------------------
-# Set to [] before a real deployment. Label, e-mail (password is the demo one).
-DEMO_PASSWORD = "123456"
-DEMO_LOGINS = [
-    ("Student", "student@sdu.edu.kz"),
-    ("Instructor", "instructor@sdu.edu.kz"),
-    ("Advisor", "advisor@sdu.edu.kz"),
-    ("Admin", "admin@sdu.edu.kz"),
-]
-
 # --- Messages and support history (Sprint 7: stories 19, 20, 21) -----------------
 # Story 19: set to False to simulate the messaging service being down. Every send then fails,
 # is recorded as "Failed" and is never shown to the student as delivered.
