@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import badge, pct, chance, target_badge, forecast_note, period_cards %}
+{% from '_macros.html' import badge, pct, chance, tip, forecast_bar, chance_chip, forecast_note, period_cards, target_badge %}
 {% set c = data.course %}{% set f = data.forecast %}{% set s = data.scenario %}
 {% block title %}{{ c.course_name }} forecast | SPMS{% endblock %}
 {% block content %}
 <a class="back" href="{{ url_for('student.forecast') }}">Back to grade forecast</a>
 <header class="page-head">
-  <h1>{{ c.course_name }}: grade forecast</h1>
+  <h1>{{ c.course_name }}</h1>
   <p class="muted">{{ c.course_code }} &middot; {{ c.instructor or 'Instructor not assigned' }}</p>
 </header>
 
@@ -14,137 +14,110 @@
   <p>{% if c.grade is none %}No results are posted for this course yet. The forecast appears after the first graded assessment.{% else %}This grade has no assessment breakdown, so it cannot be forecast.{% endif %}</p></div></section>
 
 {% elif f.complete %}
-<section class="risk-banner risk-{{ 'low' if f.grade >= config.GRADE_CRITICAL else 'high' }}">
-  <div><p class="risk-eyebrow">Final grade</p><h2>{{ pct(f.grade) }}</h2>
-  <p>Every assessment is graded ({{ '%.0f'|format(f.recorded) }}% of the grade), so nothing is left to forecast.</p></div>
+<section class="panel fc-hero">
+  <div class="fc-hero-main">
+    <span class="fc-lbl">Final grade</span>
+    <strong class="fc-huge">{{ pct(f.grade) }}</strong>
+    <span class="muted small">Every assessment is graded ({{ '%.0f'|format(f.recorded) }}% of the grade), so nothing is left to forecast.</span>
+  </div>
+  <div class="fc-hero-side">{{ forecast_bar(f) }}
+    <div class="fc-chips">{% for t in f.targets %}<span class="fc-chip fc-chip-{{ 'ok' if t.reached else 'bad' }}"><span class="fc-chip-name">{{ t.name }} ({{ t.threshold }}%+)</span><strong>{{ 'Reached' if t.reached else 'Not reached' }}</strong></span>{% endfor %}</div>
+  </div>
 </section>
 <section class="panel"><div class="panel-head"><div><h2>Prefinal and final</h2></div></div>{{ period_cards(f.periods) }}</section>
-<section class="panel"><h2>Targets</h2>
-  <div class="scroll"><table class="table"><thead><tr><th>Target</th><th>Grade needed</th><th></th></tr></thead><tbody>
-  {% for t in f.targets %}<tr><td>{{ t.name }}</td><td class="num">{{ t.threshold }}%</td><td>{{ target_badge(t) }}</td></tr>{% endfor %}
-  </tbody></table></div>
-</section>
 
 {% else %}
-<section class="risk-banner fc-banner">
-  <div>
-    <p class="risk-eyebrow">Expected final grade</p>
-    <h2>{{ pct(f.final.mean) }} <span class="fc-band">{{ badge(f.final.band[0], f.final.band[1]) }}</span></h2>
-    <p>Likely between <strong>{{ pct(f.final.low) }}</strong> and <strong>{{ pct(f.final.high) }}</strong>.
-       {{ '%.0f'|format(f.recorded) }}% of the grade is already graded (your grade so far: {{ pct(f.grade) }}); {{ '%.0f'|format(f.remaining) }}% is still to come.
-       The model expects you to average about {{ pct(f.expected_remaining) }} on it.</p>
+{% set earned = f.grade * f.recorded / 100 %}{% set added = f.expected_remaining * f.remaining / 100 %}
+<section class="panel fc-hero">
+  <div class="fc-hero-main">
+    <span class="fc-lbl">Expected course grade</span>
+    <strong class="fc-huge">{{ pct(f.final.mean) }}</strong>
+    <span>{{ badge(f.final.band[0], f.final.band[1]) }}</span>
+    <span class="muted small">Likely {{ pct(f.final.low) }} &ndash; {{ pct(f.final.high) }}
+      {{ tip("A prediction can be wrong: 8 out of 10 students with results like yours finish inside this range.") }}</span>
+  </div>
+  <div class="fc-hero-side">
+    {{ forecast_bar(f) }}
+    <div class="fc-eq" aria-label="How the expected grade is calculated">
+      <div class="fc-eq-box"><b>{{ '%.1f'|format(earned) }}</b><span>earned so far<br>{{ pct(f.grade) }} on {{ '%.0f'|format(f.recorded) }}% graded</span></div>
+      <span class="fc-op" aria-hidden="true">+</span>
+      <div class="fc-eq-box fc-eq-pred"><b>{{ '%.1f'|format(added) }}</b><span>AI expects<br>{{ pct(f.expected_remaining) }} on the other {{ '%.0f'|format(f.remaining) }}%</span></div>
+      <span class="fc-op" aria-hidden="true">=</span>
+      <div class="fc-eq-box fc-eq-total"><b>{{ pct(f.final.mean, 1) }}</b><span>expected<br>course grade</span></div>
+    </div>
+  </div>
+  <div class="fc-hero-targets">
+    <span class="fc-lbl">Your chances {{ tip("The score you need on the remaining work is exact arithmetic; the chance comes from the AI prediction.") }}</span>
+    <div class="fc-chips">{% for t in f.targets %}{{ chance_chip(t, true) }}{% endfor %}</div>
+    <p class="muted small">A retake depends only on absences (over {{ config.ABSENCE_LIMIT_PCT }}%), never on the grade.</p>
   </div>
 </section>
 
-{% set part_a = f.grade * f.recorded / 100 %}{% set part_b = f.expected_remaining * f.remaining / 100 %}
-<section class="panel fc-explain">
-  <div class="panel-head"><div><h2>How your {{ pct(f.final.mean, 1) }} was calculated</h2>
-    <p class="muted">Course grade = the part already graded + the part still to come. Only the second part is predicted by the AI model.</p></div></div>
-  <ol class="fc-steps">
-    <li><span class="fc-step-no">1</span><div><strong>Already graded &mdash; known exactly</strong>
-      <p>{{ '%.0f'|format(f.recorded) }}% of the course is graded, and your grade on it is {{ pct(f.grade, 1) }}.</p>
-      <p class="fc-formula">{{ pct(f.grade, 1) }} &times; {{ '%.0f'|format(f.recorded) }}% = <b>{{ '%.1f'|format(part_a) }} points</b></p></div></li>
-    <li><span class="fc-step-no">2</span><div><strong>Still to come &mdash; AI prediction</strong>
-      <p>{{ '%.0f'|format(f.remaining) }}% of the course is not graded yet. The model predicts you will average about {{ pct(f.expected_remaining, 1) }} on it (the factors are below).</p>
-      <p class="fc-formula">{{ pct(f.expected_remaining, 1) }} &times; {{ '%.0f'|format(f.remaining) }}% = <b>{{ '%.1f'|format(part_b) }} points</b></p></div></li>
-    <li><span class="fc-step-no">3</span><div><strong>Expected course grade</strong>
-      <p class="fc-formula">{{ '%.1f'|format(part_a) }} + {{ '%.1f'|format(part_b) }} = <b>{{ pct(f.final.mean, 1) }}</b></p>
-      <p>A prediction can be wrong, so a likely range is shown too: <strong>{{ pct(f.final.low) }} &ndash; {{ pct(f.final.high) }}</strong> (8 out of 10 similar students finish inside it).
-         The &ldquo;chance&rdquo; of a target is how likely you are to score at least the needed amount on the remaining work.</p></div></li>
-  </ol>
-
-  {% if f.drivers %}
-  <h3 class="fc-sub">What the AI prediction ({{ pct(f.expected_remaining, 1) }}) depends on</h3>
-  <p class="muted small">The model starts from what an average student scores and adds or subtracts points for each of your factors.</p>
-  <div class="scroll"><table class="table fc-factors">
-    <thead><tr><th>Factor</th><th>Your value</th><th class="num">Effect</th><th>What it means</th></tr></thead>
-    <tbody>
-      <tr><td>Starting point: an average student</td><td></td><td class="num">{{ '%.1f'|format(f.baseline) }}</td><td class="muted small">The expected score before looking at your own results.</td></tr>
-      {% for d in f.drivers %}
-      <tr class="driver-{{ d.direction }}"><td><strong>{{ d.name }}</strong></td><td>{{ d.value }}</td>
-        <td class="num fc-effect">{{ '%+.1f'|format(d.effect) }}</td><td class="muted small">{{ d.hint }}</td></tr>
-      {% endfor %}
-      <tr class="fc-total"><td><strong>= AI prediction for the remaining work</strong></td><td></td><td class="num"><strong>{{ pct(f.expected_remaining, 1) }}</strong></td><td class="muted small">Used in step 2 above{% if f.baseline + f.drivers|sum(attribute='effect') > 100 or f.baseline + f.drivers|sum(attribute='effect') < 0 %} (capped to 0&ndash;100%){% endif %}.</td></tr>
-    </tbody>
-  </table></div>
-  {% endif %}
-</section>
-
+<div class="fc-two">
 <section class="panel">
-  <div class="panel-head"><div><h2>Your chances: prefinal and final</h2>
-    <p class="muted">The course grade has two parts. Each part is shown as a percentage of itself, with the score you need on the rest of that part and the model&rsquo;s chance of reaching each target. The course targets are further below.</p></div></div>
-  {{ period_cards(f.periods) }}
-</section>
-
-<section class="panel">
-  <div class="panel-head"><div><h2>Your results and the expected score on the rest</h2>
-    <p class="muted">Dots are your graded work. The marker on the right is the model's estimate for the remaining work, the bar is the likely range{% if s and not s.from_model %}, the ring is your what-if{% endif %}.</p></div></div>
-  {{ forecast_chart(c.results|map(attribute='assessment')|list, c.results|map(attribute='score')|list,
-                    f.expected_remaining, [f.expected_remaining - 1.2816 * f.remaining_sd, 0]|max, [f.expected_remaining + 1.2816 * f.remaining_sd, 100]|min,
-                    s.score if s and not s.from_model else none) }}
-</section>
-
-<section class="panel">
-  <div class="panel-head"><div><h2>What do you need on the remaining {{ '%.0f'|format(f.remaining) }}% of the course?</h2>
-    <p class="muted">The average score you need on all the work still to come (prefinal and final together) to reach each course target (exact arithmetic). These targets are about your grade only: absences over {{ config.ABSENCE_LIMIT_PCT }}% also mean a retake, whatever the grade.</p></div></div>
-  <div class="scroll">
-  <table class="table">
-    <thead><tr><th>Target</th><th>Final grade</th><th>Score needed on the rest</th><th>Chance (model)</th><th></th></tr></thead>
-    <tbody>
-    {% for t in f.targets %}
-      <tr>
-        <td><strong>{{ t.name }}</strong></td>
-        <td class="num">{{ t.threshold }}%</td>
-        <td class="num">{% if t.state == 'secured' %}any score{% elif t.state == 'impossible' %}more than 100%{% else %}{{ '%.0f'|format(t.need) }}%{% endif %}</td>
-        <td class="num">{{ chance(t.chance) }}</td>
-        <td>{{ target_badge(t) }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-</section>
-
-<section class="panel">
-  <div class="panel-head"><div><h2>What if&hellip;</h2><p class="muted">Try a score on the remaining work of the prefinal and of the final, and see each part and the course grade. You can also see what changes if you miss more classes.</p></div></div>
+  <div class="panel-head"><div><h2>What if&hellip;</h2><p class="muted">Move the sliders to see your course grade change.</p></div></div>
   <form method="get" class="fc-form fc-form-periods" data-autosubmit>
     {% for r in s.periods %}
-    <label class="field">{{ r.label }}: average on the remaining {{ '%.0f'|format(r.remaining) }}%: <strong data-out="score_{{ r.key }}">{{ '%.0f'|format(r.score) }}%</strong>
+    <label class="field">{{ r.label }}: your average on the remaining {{ '%.0f'|format(r.remaining) }}% <strong data-out="score_{{ r.key }}">{{ '%.0f'|format(r.score) }}%</strong>
       <input type="range" name="score_{{ r.key }}" min="0" max="100" step="1" value="{{ '%.0f'|format(r.score) }}" data-bind="score_{{ r.key }}">
     </label>
     {% endfor %}
-    <label class="field">Classes you might miss from now on: <strong data-out="absences">{{ data.extra }}</strong>
+    <label class="field">Classes you might miss from now on <strong data-out="absences">{{ data.extra }}</strong>
       <input type="range" name="absences" min="0" max="{{ data.classes_left }}" step="1" value="{{ data.extra }}" data-bind="absences" {% if not data.classes_left %}disabled{% endif %}>
-      <small class="muted">{{ data.classes_left }} class{{ 'es' if data.classes_left != 1 }} left in the semester; you can miss {{ data.att.can_miss }} more before the {{ config.ABSENCE_LIMIT_PCT }}% limit.</small>
+      <small class="muted">You can miss {{ data.att.can_miss }} more before the {{ config.ABSENCE_LIMIT_PCT }}% limit.</small>
     </label>
     <noscript><button class="button" type="submit">Update</button></noscript>
-    <a class="link" href="{{ url_for('student.forecast_course', course_id=c.course_id) }}">Reset</a>
   </form>
 
   <div class="fc-result">
-    <div><span class="muted small">Final grade in this scenario</span>
+    <div><span class="fc-lbl">Course grade in this scenario</span>
       <strong class="fc-big">{{ pct(s.final) }}</strong> {{ badge(s.band[0], s.band[1]) }}
-      <div class="muted small">{{ '%+.1f'|format(s.change) }} points compared with the expected {{ pct(f.final.mean) }}</div></div>
+      <div class="muted small">{{ '%+.1f'|format(s.change) }} points vs. the expected {{ pct(f.final.mean) }} &middot; <a class="link" href="{{ url_for('student.forecast_course', course_id=c.course_id) }}">Reset</a></div></div>
     <ul class="fc-checks">
       {% for name, thr, ok in s.targets %}<li class="{{ 'fc-yes' if ok else 'fc-no' }}"><span aria-hidden="true">{{ '✓' if ok else '✕' }}</span> {{ name }} ({{ thr }}%+)</li>{% endfor %}
     </ul>
   </div>
-  <ul class="period-items">
-    {% for r in s.periods %}<li><span>{{ r.label }} in this scenario ({{ '%.0f'|format(r.score) }}% on its remaining work)</span><span><strong>{{ pct(r.result) }}</strong> {{ badge(r.band[0], r.band[1]) }}</span></li>{% endfor %}
-  </ul>
   {% if data.extra %}
   <p class="fc-absence {{ 'fc-absence-bad' if s.retake_by_absence }}">
     {% if s.retake_by_absence %}<strong>Retake by absences.</strong> Missing {{ data.extra }} more class{{ 'es' if data.extra != 1 }} would put you at {{ pct(data.att_what_if.absence_pct) }} absences, over the {{ config.ABSENCE_LIMIT_PCT }}% limit. The course would have to be retaken whatever your grade.
     {% else %}With {{ data.extra }} more absence{{ 's' if data.extra != 1 }} you would be at {{ pct(data.att_what_if.absence_pct) }} absences ({{ data.att_what_if.label|lower }}).{% endif %}
-    {% if s.from_model %}The model then expects about {{ pct(s.expected) }} on the remaining work instead of {{ pct(f.expected_remaining) }}.{% endif %}
+    {% if s.from_model %}The AI then expects about {{ pct(s.expected) }} on the remaining work instead of {{ pct(f.expected_remaining) }}.{% endif %}
   </p>
   {% endif %}
-
-  <h3 class="fc-sub">Quick table: your final grade for each possible score</h3>
-  <div class="scroll"><table class="table fc-table"><thead><tr><th>Score on all the rest</th>{% for r in data.table %}<th class="num">{{ r.score }}%</th>{% endfor %}</tr></thead>
-    <tbody><tr><td>Your final grade</td>{% for r in data.table %}<td class="num"><strong>{{ pct(r.final) }}</strong><br>{{ badge(r.band[0], r.band[1]) }}</td>{% endfor %}</tr></tbody></table></div>
 </section>
 
+{% if f.drivers %}
+<section class="panel">
+  <div class="panel-head"><div><h2>Why the AI expects {{ pct(f.expected_remaining) }}</h2>
+    <p class="muted">An average student gets {{ pct(f.baseline) }}. Each factor below adds (green) or subtracts (red) points.</p></div></div>
+  <ul class="fc-why">
+    {% set big = [f.drivers|map(attribute='effect')|map('abs')|max, 0.1]|max %}
+    {% for d in f.drivers %}
+    <li class="fc-why-{{ d.direction }}">
+      <span class="fc-why-name">{{ d.name }} {{ tip(d.hint) }}<small class="muted">{{ d.value }}</small></span>
+      <span class="fc-why-bar" aria-hidden="true"><i style="width: {{ (d.effect|abs * 50 / big)|round(1) }}%"></i></span>
+      <span class="fc-why-pts">{{ '%+.1f'|format(d.effect) }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="fc-why-total">{{ pct(f.baseline, 1) }} {% for d in f.drivers %}{{ '%+.1f'|format(d.effect)|replace('+', ' + ')|replace('-', ' &minus; ')|safe }}{% endfor %} = <strong>{{ pct(f.expected_remaining, 1) }}</strong></p>
+</section>
+{% endif %}
+</div>
+
+<details class="panel fc-more">
+  <summary>More details: prefinal and final, your results, score table</summary>
+  <h3 class="fc-sub">Prefinal and final</h3>
+  {{ period_cards(f.periods) }}
+  <h3 class="fc-sub">Your results and the expected score on the rest</h3>
+  <p class="muted small">Dots are your graded work; the marker on the right is the AI estimate for the remaining work and the bar its likely range{% if s and not s.from_model %}; the ring is your what-if{% endif %}.</p>
+  {{ forecast_chart(c.results|map(attribute='assessment')|list, c.results|map(attribute='score')|list,
+                    f.expected_remaining, [f.expected_remaining - 1.2816 * f.remaining_sd, 0]|max, [f.expected_remaining + 1.2816 * f.remaining_sd, 100]|min,
+                    s.score if s and not s.from_model else none) }}
+  <h3 class="fc-sub">Your course grade for each possible score on all the rest</h3>
+  <div class="scroll"><table class="table fc-table"><thead><tr><th>Score on the rest</th>{% for r in data.table %}<th class="num">{{ r.score }}%</th>{% endfor %}</tr></thead>
+    <tbody><tr><td>Course grade</td>{% for r in data.table %}<td class="num"><strong>{{ pct(r.final) }}</strong><br>{{ badge(r.band[0], r.band[1]) }}</td>{% endfor %}</tr></tbody></table></div>
+</details>
 {% endif %}
 
 {{ forecast_note() }}

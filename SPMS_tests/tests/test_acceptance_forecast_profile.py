@@ -15,7 +15,7 @@ class TestUS30Forecast:
         t = text(login(app, STUDENT).get(f"/student/forecast/{cid('CN 310')}"))
         assert "38.1 of 60 points earned" in t and "50% graded, 10% still to come" in t
         assert "Reach the minimum (50%+)" in t and "On track (70%+)" in t
-        assert "50% of the grade is already graded (your grade so far: 76%)" in t
+        assert "earned so far 76% on 50% graded" in t and "AI expects 68% on the other 50%" in t
 
     def test_a_retake_is_never_derived_from_the_forecast(self, app):
         t = text(login(app, STUDENT).get("/student/forecast"))

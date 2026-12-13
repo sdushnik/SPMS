@@ -107,16 +107,48 @@
 </div>
 {%- endmacro %}
 
+{# Small (i) mark: hover or focus it to see a one-line explanation #}
+{% macro tip(text) -%}
+<span class="tip" tabindex="0" role="note" aria-label="{{ text }}" data-tip="{{ text }}">i</span>
+{%- endmacro %}
+
+{# Course grade on a 0-100 bar: points already earned (solid), points the AI expects (light),
+   the likely range (thin line) and the 50% / 70% marks #}
+{% macro forecast_bar(f) -%}
+{%- set earned = f.grade * f.recorded / 100 if not f.complete else f.grade -%}
+{%- set extra = 0 if f.complete else [f.final.mean - earned, 0]|max -%}
+<div class="fcb" role="img" aria-label="{{ '%.1f'|format(earned) }} points earned{% if not f.complete %}, about {{ '%.1f'|format(extra) }} more expected{% endif %}, out of 100">
+  <div class="fcb-track">
+    <span class="fcb-earned" style="width: {{ '%.2f'|format(earned) }}%"></span>{% if extra %}<span class="fcb-pred" style="width: {{ '%.2f'|format(extra) }}%"></span>{% endif %}
+    {% for mark in (config.GRADE_RETAKE, config.GRADE_ON_TRACK) %}<span class="fcb-mark" style="left: {{ mark }}%"><i>{{ mark }}%</i></span>{% endfor %}
+  </div>
+  {% if not f.complete %}<div class="fcb-range-row"><span class="fcb-range" style="left: {{ '%.2f'|format(f.final.low) }}%; width: {{ '%.2f'|format(f.final.high - f.final.low) }}%"></span></div>{% endif %}
+  <div class="fcb-legend">
+    <span><i class="sw sw-earned"></i>Earned {{ '%.1f'|format(earned) }} pts</span>
+    {% if not f.complete %}<span><i class="sw sw-pred"></i>AI expects +{{ '%.1f'|format(extra) }} pts</span>
+    <span><i class="sw sw-range"></i>Likely range</span>{% endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{# Target with the chance of reaching it, coloured green / amber / red #}
+{% macro chance_chip(t, show_need=false) -%}
+{%- set kind = 'ok' if t.chance >= 0.7 else 'warn' if t.chance >= 0.3 else 'bad' -%}
+<span class="fc-chip fc-chip-{{ kind }}"><span class="fc-chip-name">{{ t.name }} ({{ t.threshold }}%+)</span>
+  <strong>{{ chance(t.chance) }}</strong>{% if show_need %}<span class="fc-chip-need">{% if t.state == 'secured' %}already secured{% elif t.state == 'impossible' %}out of reach{% elif t.state == 'done' %}{{ 'reached' if t.reached else 'not reached' }}{% else %}need {{ '%.0f'|format(t.need) }}% on the rest{% endif %}</span>{% endif %}</span>
+{%- endmacro %}
+
 {% macro forecast_note() -%}
 {% set info = forecast_model_info() %}
-<section class="panel fc-note">
-  <h2>Good to know</h2>
-  <p class="muted small">The model is a ridge regression (a simple, explainable machine-learning model): every factor adds or subtracts a fixed number of points,
-    so each prediction can be traced back step by step. The prefinal ({{ config.GRADING_PERIODS[0][2] }}%) and the final ({{ config.GRADING_PERIODS[1][2] }}%) are also shown on their own, as a percentage of that part.</p>
-  <p class="muted small"><strong>What do I need</strong> is exact arithmetic and does not use the model. The <strong>what-if</strong> shows the final grade for a score you choose, and what the model expects if you miss more classes.
-    A forecast is an estimate for planning. It does not change any grade, and exams are hard to predict.</p>
-  {% if info %}<p class="muted small">Trained on {{ info.trained_on }}. On held-out data its average error is {{ info.metrics.mae }} points
-    (guessing &ldquo;same as the grade so far&rdquo; gives {{ info.metrics.baseline_mae_grade_so_far }}), and the likely range contains the real score {{ (info.metrics.interval80_coverage * 100)|round|int }}% of the time.
-    The training data is simulated, so treat these numbers as a demonstration, not as proof for real students.</p>{% endif %}
-</section>
+<details class="panel fc-note">
+  <summary>How does the forecast work?</summary>
+  <ul class="fc-note-list">
+    <li><strong>Graded work is exact.</strong> Only the part of the course that is not graded yet is predicted.</li>
+    <li><strong>The AI model</strong> (ridge regression) starts from an average student and adds or subtracts points for 6 factors: grade so far, latest 2 results, trend, steadiness, absences and class average.</li>
+    <li><strong>Expected grade</strong> = points earned + AI prediction &times; the share still to come. The likely range holds 8 out of 10 similar students.</li>
+    <li><strong>&ldquo;Need X% on the rest&rdquo;</strong> is exact arithmetic, not AI.</li>
+    {% if info %}<li><strong>Accuracy:</strong> on held-out data the average error is {{ info.metrics.mae }} points
+      (assuming &ldquo;the grade stays the same&rdquo; gives {{ info.metrics.baseline_mae_grade_so_far }}). Trained on {{ info.trained_on }} data, so it is a demonstration.</li>{% endif %}
+  </ul>
+</details>
 {%- endmacro %}
