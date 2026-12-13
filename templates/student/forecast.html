@@ -1,11 +1,10 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import badge, pct, tip, forecast_bar, chance_chip, forecast_note %}
+{% from '_macros.html' import badge, pct, tip, forecast_note %}
 {% block title %}Grade forecast | SPMS{% endblock %}
 {% block content %}
 <header class="page-head">
   <h1>Grade forecast</h1>
-  <p class="muted">Your expected final grade in every course, lowest first.
-    {{ tip("Graded work counts exactly. For the work still to come, an AI model predicts your score from your grades, their trend, your attendance and your class average.") }}</p>
+  <p class="muted">The final grade you are heading for in each course, if you keep working like now. Courses that need the most care come first.</p>
 </header>
 
 {% if not courses %}
@@ -13,39 +12,30 @@
 {% else %}
 <div class="fc-cards">
 {% for c in courses %}{% set f = c.forecast %}
-  <article class="fc-card">
+  <article class="fc-card fc-simple">
     <header class="fc-card-head">
       <div><h2>{{ c.course_name }}</h2><span class="muted small">{{ c.course_code }}</span></div>
-      {% if f.available %}<a class="link" href="{{ url_for('student.forecast_course', course_id=c.course_id) }}" aria-label="Details and what-if for {{ c.course_name }}">Details &rsaquo;</a>{% endif %}
     </header>
 
-    {% if f.available %}
-    <div class="fc-card-nums">
-      <div><span class="fc-lbl">Now {{ tip("Your grade on the work graded so far (" ~ '%.0f'|format(f.recorded) ~ "% of the course).") }}</span>
-        <strong class="fc-now">{{ pct(f.grade) }}</strong></div>
-      <span class="fc-arrow" aria-hidden="true">&rarr;</span>
-      <div><span class="fc-lbl">{% if f.complete %}Final grade{% else %}Expected course grade{% endif %}</span>
-        {% if f.complete %}<strong class="fc-exp">{{ pct(f.grade) }}</strong> {{ badge(c.band[0], c.band[1]) }}
-        {% else %}<strong class="fc-exp">{{ pct(f.final.mean) }}</strong> {{ badge(f.final.band[0], f.final.band[1]) }}{% endif %}</div>
-    </div>
+    {% if f.available and f.complete %}
+    <span class="fc-lbl">Final grade</span>
+    <div class="fc-simple-main"><strong class="fc-exp">{{ pct(f.grade) }}</strong> {{ badge(c.band[0], c.band[1]) }}</div>
+    <p class="fc-simple-line">Everything is graded, so this is your final grade.</p>
 
-    {{ forecast_bar(f) }}
-
-    {% if f.complete %}
-    <p class="muted small fc-card-note">Everything is graded, so this is your final grade.</p>
+    {% elif f.available %}
+    <span class="fc-lbl">You are heading for</span>
+    <div class="fc-simple-main"><strong class="fc-exp">{{ pct(f.final.mean) }}</strong> {{ badge(f.final.band[0], f.final.band[1]) }}</div>
+    <p class="fc-simple-line muted">Most likely between {{ pct(f.final.low) }} and {{ pct(f.final.high) }}.
+      Your grade on the work graded so far is {{ pct(f.grade) }}.</p>
+    {# the next goal worth working for: the lowest one that is not already almost certain #}
+    {% set goals = f.targets|selectattr('state', 'in', ['likely', 'possible', 'unlikely'])|selectattr('chance', 'lt', 0.95)|list %}
+    {% if goals %}{% set g = goals[0] %}
+    <p class="fc-goal">To {{ 'stay' if f.final.mean >= g.threshold else 'reach' }} <strong>{{ g.name }} ({{ g.threshold }}%+)</strong>, aim for about <strong>{{ '%.0f'|format(g.need) }}%</strong> on the work still to come.</p>
     {% else %}
-    <p class="muted small fc-card-note">Likely between {{ pct(f.final.low) }} and {{ pct(f.final.high) }}.</p>
-    <div class="fc-chips">
-      {% for t in f.targets if t.threshold in (config.GRADE_RETAKE, config.GRADE_ON_TRACK) %}{{ chance_chip(t) }}{% endfor %}
-    </div>
+    <p class="fc-goal fc-goal-ok">You are safely on course. Keep it up.</p>
     {% endif %}
+    <a class="button button-ghost button-small fc-simple-btn" href="{{ url_for('student.forecast_course', course_id=c.course_id) }}">See details and try &ldquo;what if&rdquo;</a>
 
-    <dl class="fc-parts">
-      {% for p in f.periods %}
-      <div><dt>{{ p.label }} ({{ '%g'|format(p.cap) }}%)</dt>
-        <dd>{% if p.available %}<strong>{{ pct(p.result.mean) }}</strong> <span class="muted small">{{ 'graded' if p.complete else 'expected' }}</span>{% else %}<span class="muted">&ndash;</span>{% endif %}</dd></div>
-      {% endfor %}
-    </dl>
     {% else %}
     <p class="muted fc-card-empty">{% if c.grade is none %}No results yet, so there is nothing to forecast.{% elif f.reason == 'no_model' %}The forecast model is not installed.{% else %}This grade has no assessment breakdown, so it cannot be forecast.{% endif %}</p>
     {% endif %}
@@ -54,6 +44,6 @@
 </div>
 {% endif %}
 
-<p class="muted small fc-foot">A forecast is an estimate for planning and never changes a grade. A retake depends only on absences.</p>
+<p class="muted small fc-foot">A forecast is only an estimate to help you plan. It never changes a grade. A retake depends only on absences (more than {{ config.ABSENCE_LIMIT_PCT }}%).</p>
 {{ forecast_note() }}
 {% endblock %}

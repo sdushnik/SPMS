@@ -6,7 +6,8 @@ from conftest import ADMIN, ADVISOR, ALIKHAN, DIAS, INSTRUCTOR, NURSULTAN, STUDE
 class TestUS30Forecast:
     def test_overview_lists_every_course_with_both_periods(self, app):
         t = text(login(app, STUDENT).get("/student/forecast"))
-        assert "Prefinal (60%)" in t and "Final (40%)" in t and "Expected course grade" in t
+        assert "You are heading for" in t and "Most likely between 66% and 78%" in t
+        assert "aim for about 64%" in t                       # next goal for Computer Networks
         for course in ("Computer Networks", "Cloud Computing", "Database Systems"):
             assert course in t
         assert t.index("Computer Networks") < t.index("Cloud Computing")        # lowest first
@@ -15,7 +16,9 @@ class TestUS30Forecast:
         t = text(login(app, STUDENT).get(f"/student/forecast/{cid('CN 310')}"))
         assert "38.1 of 60 points earned" in t and "50% graded, 10% still to come" in t
         assert "Reach the minimum (50%+)" in t and "On track (70%+)" in t
-        assert "earned so far 76% on 50% graded" in t and "AI expects 68% on the other 50%" in t
+        assert "50% of the course is already graded. Your grade there: 76%" in t
+        assert "The AI expects you to score about 68% on it" in t
+        assert "What score do you need?" in t and "Possible" in t
 
     def test_a_retake_is_never_derived_from_the_forecast(self, app):
         t = text(login(app, STUDENT).get("/student/forecast"))

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import badge, pct, chance, tip, forecast_bar, chance_chip, forecast_note, period_cards, target_badge %}
+{% from '_macros.html' import badge, pct, tip, forecast_note, period_cards, target_badge %}
 {% set c = data.course %}{% set f = data.forecast %}{% set s = data.scenario %}
 {% block title %}{{ c.course_name }} forecast | SPMS{% endblock %}
 {% block content %}
@@ -14,55 +14,51 @@
   <p>{% if c.grade is none %}No results are posted for this course yet. The forecast appears after the first graded assessment.{% else %}This grade has no assessment breakdown, so it cannot be forecast.{% endif %}</p></div></section>
 
 {% elif f.complete %}
-<section class="panel fc-hero">
-  <div class="fc-hero-main">
-    <span class="fc-lbl">Final grade</span>
-    <strong class="fc-huge">{{ pct(f.grade) }}</strong>
-    <span class="muted small">Every assessment is graded ({{ '%.0f'|format(f.recorded) }}% of the grade), so nothing is left to forecast.</span>
-  </div>
-  <div class="fc-hero-side">{{ forecast_bar(f) }}
-    <div class="fc-chips">{% for t in f.targets %}<span class="fc-chip fc-chip-{{ 'ok' if t.reached else 'bad' }}"><span class="fc-chip-name">{{ t.name }} ({{ t.threshold }}%+)</span><strong>{{ 'Reached' if t.reached else 'Not reached' }}</strong></span>{% endfor %}</div>
-  </div>
+<section class="panel fc-lead">
+  <span class="fc-lbl">Final grade</span>
+  <div class="fc-lead-main"><strong class="fc-huge">{{ pct(f.grade) }}</strong></div>
+  <p class="fc-lead-text">Every assessment in this course is graded, so this is your final grade. Nothing is left to forecast.</p>
 </section>
 <section class="panel"><div class="panel-head"><div><h2>Prefinal and final</h2></div></div>{{ period_cards(f.periods) }}</section>
 
 {% else %}
-{% set earned = f.grade * f.recorded / 100 %}{% set added = f.expected_remaining * f.remaining / 100 %}
-<section class="panel fc-hero">
-  <div class="fc-hero-main">
-    <span class="fc-lbl">Expected course grade</span>
-    <strong class="fc-huge">{{ pct(f.final.mean) }}</strong>
-    <span>{{ badge(f.final.band[0], f.final.band[1]) }}</span>
-    <span class="muted small">Likely {{ pct(f.final.low) }} &ndash; {{ pct(f.final.high) }}
-      {{ tip("A prediction can be wrong: 8 out of 10 students with results like yours finish inside this range.") }}</span>
-  </div>
-  <div class="fc-hero-side">
-    {{ forecast_bar(f) }}
-    <div class="fc-eq" aria-label="How the expected grade is calculated">
-      <div class="fc-eq-box"><b>{{ '%.1f'|format(earned) }}</b><span>earned so far<br>{{ pct(f.grade) }} on {{ '%.0f'|format(f.recorded) }}% graded</span></div>
-      <span class="fc-op" aria-hidden="true">+</span>
-      <div class="fc-eq-box fc-eq-pred"><b>{{ '%.1f'|format(added) }}</b><span>AI expects<br>{{ pct(f.expected_remaining) }} on the other {{ '%.0f'|format(f.remaining) }}%</span></div>
-      <span class="fc-op" aria-hidden="true">=</span>
-      <div class="fc-eq-box fc-eq-total"><b>{{ pct(f.final.mean, 1) }}</b><span>expected<br>course grade</span></div>
-    </div>
-  </div>
-  <div class="fc-hero-targets">
-    <span class="fc-lbl">Your chances {{ tip("The score you need on the remaining work is exact arithmetic; the chance comes from the AI prediction.") }}</span>
-    <div class="fc-chips">{% for t in f.targets %}{{ chance_chip(t, true) }}{% endfor %}</div>
-    <p class="muted small">A retake depends only on absences (over {{ config.ABSENCE_LIMIT_PCT }}%), never on the grade.</p>
-  </div>
+{# 1. The answer in one sentence #}
+<section class="panel fc-lead">
+  <span class="fc-lbl">If you keep working like now</span>
+  <div class="fc-lead-main"><strong class="fc-huge">{{ pct(f.final.mean) }}</strong> {{ badge(f.final.band[0], f.final.band[1]) }}</div>
+  <p class="fc-lead-text">You will most likely finish {{ c.course_name }} with about <strong>{{ pct(f.final.mean) }}</strong>,
+    somewhere between {{ pct(f.final.low) }} and {{ pct(f.final.high) }}.</p>
+  <ul class="fc-facts">
+    <li><strong>{{ '%.0f'|format(f.recorded) }}%</strong> of the course is already graded. Your grade there: <strong>{{ pct(f.grade) }}</strong>.</li>
+    <li><strong>{{ '%.0f'|format(f.remaining) }}%</strong> is still to come. The AI expects you to score about <strong>{{ pct(f.expected_remaining) }}</strong> on it.</li>
+  </ul>
+</section>
+
+{# 2. What do I need? #}
+<section class="panel">
+  <div class="panel-head"><div><h2>What score do you need?</h2>
+    <p class="muted">Your average on all the work still to come, for each goal.</p></div></div>
+  <div class="scroll"><table class="table fc-need">
+    <thead><tr><th>Goal</th><th class="num">You need</th><th>How likely</th></tr></thead>
+    <tbody>
+    {% for t in f.targets %}
+      <tr><td><strong>{{ t.name }}</strong> <span class="muted">({{ t.threshold }}%+)</span></td>
+        <td class="num">{% if t.state == 'secured' %}Already secured{% elif t.state == 'impossible' %}Out of reach{% else %}<strong>{{ '%.0f'|format(t.need) }}%</strong>{% endif %}</td>
+        <td>{{ target_badge(t) }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  <p class="muted small">A retake depends only on absences (more than {{ config.ABSENCE_LIMIT_PCT }}%), never on the grade.</p>
 </section>
 
 <div class="fc-two">
+{# 3. What if #}
 <section class="panel">
-  <div class="panel-head"><div><h2>What if&hellip;</h2><p class="muted">Move the sliders to see your course grade change.</p></div></div>
-  <form method="get" class="fc-form fc-form-periods" data-autosubmit>
-    {% for r in s.periods %}
-    <label class="field">{{ r.label }}: your average on the remaining {{ '%.0f'|format(r.remaining) }}% <strong data-out="score_{{ r.key }}">{{ '%.0f'|format(r.score) }}%</strong>
-      <input type="range" name="score_{{ r.key }}" min="0" max="100" step="1" value="{{ '%.0f'|format(r.score) }}" data-bind="score_{{ r.key }}">
+  <div class="panel-head"><div><h2>Try &ldquo;what if&rdquo;</h2><p class="muted">Move a slider to see what your final grade would be.</p></div></div>
+  <form method="get" class="fc-form fc-form-simple" data-autosubmit>
+    <label class="field">Your average on all the work still to come <strong data-out="score">{{ '%.0f'|format(s.score) }}%</strong>
+      <input type="range" name="score" min="0" max="100" step="1" value="{{ '%.0f'|format(s.score) }}" data-bind="score">
     </label>
-    {% endfor %}
-    <label class="field">Classes you might miss from now on <strong data-out="absences">{{ data.extra }}</strong>
+    <label class="field">Classes you might still miss <strong data-out="absences">{{ data.extra }}</strong>
       <input type="range" name="absences" min="0" max="{{ data.classes_left }}" step="1" value="{{ data.extra }}" data-bind="absences" {% if not data.classes_left %}disabled{% endif %}>
       <small class="muted">You can miss {{ data.att.can_miss }} more before the {{ config.ABSENCE_LIMIT_PCT }}% limit.</small>
     </label>
@@ -70,26 +66,23 @@
   </form>
 
   <div class="fc-result">
-    <div><span class="fc-lbl">Course grade in this scenario</span>
+    <div><span class="fc-lbl">Your final grade would be</span>
       <strong class="fc-big">{{ pct(s.final) }}</strong> {{ badge(s.band[0], s.band[1]) }}
-      <div class="muted small">{{ '%+.1f'|format(s.change) }} points vs. the expected {{ pct(f.final.mean) }} &middot; <a class="link" href="{{ url_for('student.forecast_course', course_id=c.course_id) }}">Reset</a></div></div>
-    <ul class="fc-checks">
-      {% for name, thr, ok in s.targets %}<li class="{{ 'fc-yes' if ok else 'fc-no' }}"><span aria-hidden="true">{{ '✓' if ok else '✕' }}</span> {{ name }} ({{ thr }}%+)</li>{% endfor %}
-    </ul>
+      <div class="muted small"><a class="link" href="{{ url_for('student.forecast_course', course_id=c.course_id) }}">Start again</a></div></div>
   </div>
   {% if data.extra %}
   <p class="fc-absence {{ 'fc-absence-bad' if s.retake_by_absence }}">
-    {% if s.retake_by_absence %}<strong>Retake by absences.</strong> Missing {{ data.extra }} more class{{ 'es' if data.extra != 1 }} would put you at {{ pct(data.att_what_if.absence_pct) }} absences, over the {{ config.ABSENCE_LIMIT_PCT }}% limit. The course would have to be retaken whatever your grade.
+    {% if s.retake_by_absence %}<strong>You would have to retake this course.</strong> Missing {{ data.extra }} more class{{ 'es' if data.extra != 1 }} puts you at {{ pct(data.att_what_if.absence_pct) }} absences, over the {{ config.ABSENCE_LIMIT_PCT }}% limit, whatever your grade.
     {% else %}With {{ data.extra }} more absence{{ 's' if data.extra != 1 }} you would be at {{ pct(data.att_what_if.absence_pct) }} absences ({{ data.att_what_if.label|lower }}).{% endif %}
-    {% if s.from_model %}The AI then expects about {{ pct(s.expected) }} on the remaining work instead of {{ pct(f.expected_remaining) }}.{% endif %}
   </p>
   {% endif %}
 </section>
 
+{# 4. Why (explainable AI) #}
 {% if f.drivers %}
 <section class="panel">
-  <div class="panel-head"><div><h2>Why the AI expects {{ pct(f.expected_remaining) }}</h2>
-    <p class="muted">An average student gets {{ pct(f.baseline) }}. Each factor below adds (green) or subtracts (red) points.</p></div></div>
+  <div class="panel-head"><div><h2>Why does the AI expect {{ pct(f.expected_remaining) }}?</h2>
+    <p class="muted">A typical student scores about {{ pct(f.baseline) }} on the rest. Your own results move that up (green) or down (red):</p></div></div>
   <ul class="fc-why">
     {% set big = [f.drivers|map(attribute='effect')|map('abs')|max, 0.1]|max %}
     {% for d in f.drivers %}
@@ -100,7 +93,6 @@
     </li>
     {% endfor %}
   </ul>
-  <p class="fc-why-total">{{ pct(f.baseline, 1) }} {% for d in f.drivers %}{{ '%+.1f'|format(d.effect)|replace('+', ' + ')|replace('-', ' &minus; ')|safe }}{% endfor %} = <strong>{{ pct(f.expected_remaining, 1) }}</strong></p>
 </section>
 {% endif %}
 </div>
